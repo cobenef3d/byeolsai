@@ -2,7 +2,8 @@
 
 생일을 넣으면 사주를 어려운 한자 대신 **3D 별자리와 쉬운 말**로 보여 주는 웹 앱입니다. 가운데에 내 별이 뜨고, 아는 사람을 더하면 가까이 두면 좋은 사람은 가까운 별로, 거리를 두면 좋은 사람은 먼 별로 떠오릅니다.
 
-- 바로 보기: https://claude.ai/artifact/M51kCpWb7jA8gZMz1JmZVP
+- 바로 보기: https://cobenef3d.github.io/byeolsai/ (GitHub Pages)
+- 만들던 곳의 주소: https://claude.ai/artifact/M51kCpWb7jA8gZMz1JmZVP
 - 이어서 작업하는 사람과 AI는 **[AGENTS.md](AGENTS.md)** 를 먼저 읽어 주세요.
 
 ## 무엇을 볼 수 있나
