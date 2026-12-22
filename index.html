@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>별사이</title>
+<meta name="claude:search" content="별사이. 생년월일시를 넣으면 사주(만세력, 사주팔자) 여덟 글자가 3D 별자리로 펼쳐지는 웹 앱. 나를 가운데 둔 빈 궤도에 아는 사람을 추가하면 궁합에 따라 가까운 별과 먼 별로 떠오르고, 옵시디언 그래프 뷰처럼 눌러서 이유를 읽는다. 오늘의 운세(일진), 잘 맞는 띠와 기질, 타고난 성향, 해마다의 흐름도 쉬운 말로 본다. 검은 돌에 새긴 천문도 같은 어두운 화면.">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./lib/three/build/three.module.min.js","three/addons/":"./lib/three/examples/jsm/"}}</script>
+</head><body class="seed">
+<canvas id="sky" aria-label="내 사주 관계 지도. 같은 내용을 옆 패널에서 글로 읽을 수 있어요."></canvas>
+<div id="labels" aria-hidden="true"></div>
+<header id="top">
+  <h1>별사이</h1>
+  <p id="lead">생일을 넣으면 내 별이 떠요. 아는 사람을 더하면 누가 가까운 별이고 누가 먼 별인지 보여요.</p>
+  <div id="tools"><button id="find" type="button" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5"/><path d="M13 13l4 4"/></svg>찾기</button><button id="match" type="button"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="7" cy="10" r="4.5"/><circle cx="13" cy="10" r="4.5"/></svg><span id="matcht">맞는 유형</span></button></div>
+</header>
+<p id="live" aria-live="polite"></p>
+<div id="caption" aria-live="polite"></div>
+<div id="dock"><p id="hint" hidden>아직 아무도 없어요. 떠오르는 사람부터 더해 보세요.</p><button id="add" class="go" type="button" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>사람 추가하기</button><button id="read" class="plain" type="button" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M4 10h12M4 15h7"/></svg><span id="readt"></span></button></div>
+<nav id="tabs" aria-label="보기">
+  <button type="button" data-l="all"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2"/><ellipse cx="10" cy="10" rx="8" ry="4" transform="rotate(-25 10 10)"/></svg>한눈에</button><button type="button" data-l="today"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.5 4.5l1.3 1.3M14.2 14.2l1.3 1.3M15.5 4.5l-1.3 1.3M5.8 14.2l-1.3 1.3"/></svg>오늘</button><button type="button" data-l="me"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5c.8 4.6 2.9 6.7 7.5 7.5-4.6.8-6.7 2.9-7.5 7.5-.8-4.6-2.9-6.7-7.5-7.5 4.6-.8 6.7-2.9 7.5-7.5z"/></svg>나</button><button type="button" data-l="time"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 12c2.7-6 5.3-6 8 0s5.3 6 8 0"/></svg>흐름</button>
+</nav>
+<aside id="panel">
+  <button id="close" type="button" aria-label="닫기"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  <div id="body">
+    <form id="form" novalidate autocomplete="off">
+      <h2>언제 태어나셨나요?</h2>
+      <div class="two">
+        <label for="birth">생년월일<input id="birth" inputmode="numeric" placeholder="1995.05.17" maxlength="10"></label>
+        <label for="time">태어난 시각 (선택)<input id="time" inputmode="numeric" placeholder="모르면 비워 두기" maxlength="5"></label>
+      </div>
+      <div class="two">
+        <fieldset class="seg"><legend>달력</legend><div><input type="radio" name="cal" id="cal-s" value="solar" checked><label for="cal-s">양력</label><input type="radio" name="cal" id="cal-l" value="lunar"><label for="cal-l">음력</label><input type="radio" name="cal" id="cal-y" value="leap"><label for="cal-y">윤달</label></div></fieldset>
+        <fieldset class="seg"><legend>성별</legend><div><input type="radio" name="sex" id="sex-f" value="f"><label for="sex-f">여</label><input type="radio" name="sex" id="sex-m" value="m"><label for="sex-m">남</label></div></fieldset>
+      </div>
+      <details><summary>더 정확하게 맞추기</summary>
+        <label for="city">태어난 곳 (해 뜨는 시각 차이를 보정해요)<select id="city"></select></label>
+        <label class="chk" for="night"><input type="checkbox" id="night">밤 11시부터 자정까지는 그날로 계산 (야자시)</label>
+      </details>
+      <p id="err" role="alert"></p>
+      <button class="go" type="submit" id="sgo">내 별 띄우기</button>
+      <p class="mute small">입력한 생일은 이 브라우저에만 저장돼요.</p>
+      <button class="back" id="haveb" type="button">백업해 둔 코드가 있어요</button>
+    </form>
+    <div id="view" hidden></div>
+  </div>
+</aside>
+<div id="toast" role="status" hidden><span></span><button type="button">되돌리기</button></div>
+<dialog id="finder"><input id="q" placeholder="이름, 별 이름…" aria-label="노드 찾기"><div id="hits"></div></dialog>
+<dialog id="adder"><button type="button" class="x" data-x aria-label="닫기"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><h2 id="at">누구를 추가할까요?</h2>
+<form id="pf" novalidate autocomplete="off">
+ <div class="two"><label for="pn">이름이나 별명<input id="pn" maxlength="12"></label><label for="pk">나와의 관계<select id="pk"></select></label></div>
+ <div class="two"><label for="pb">생년월일<input id="pb" inputmode="numeric" placeholder="1993.08.21" maxlength="10"></label><label for="pt">태어난 시각 (선택)<input id="pt" inputmode="numeric" placeholder="모르면 비워 두기" maxlength="5"></label></div>
+ <label for="pc">달력<select id="pc"><option value="solar">양력</option><option value="lunar">음력</option><option value="leap">음력 윤달</option></select></label>
+ <p class="err" id="pe" role="alert"></p><button class="go" id="pgo">추가하기</button></form></dialog>
+<dialog id="vault"><button type="button" class="x" data-x aria-label="닫기"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><h2 id="vt">백업</h2>
+<div class="pickseg" id="vk"><button type="button" data-v="out">백업하기</button><button type="button" data-v="in">불러오기</button></div>
+<div id="vout"><p id="vn"></p><textarea id="vc" readonly rows="4" aria-label="백업 코드"></textarea><p class="err" id="vm" role="status"></p><button type="button" class="go" id="vcopy">코드 복사하기</button><p class="mute small">가족과 친구의 생일도 들어 있으니 나만 보는 곳에 두세요.</p></div>
+<form id="vin" novalidate autocomplete="off"><p id="vh"></p><textarea id="vp" rows="4" aria-label="백업 코드 붙여 넣기" placeholder="여기에 붙여 넣기" spellcheck="false"></textarea><p class="err" id="ve" role="alert"></p><button class="go">불러오기</button></form></dialog>
+<dialog id="types"><button type="button" class="x" data-x aria-label="닫기"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><div id="tv"></div></dialog>
+<script src="saju.js"></script><script src="words.js"></script><script src="pairs.js"></script><script src="self.js"></script><script src="daily.js"></script><script src="flow.js"></script><script src="types.js"></script><script src="scene.js"></script><script src="app.js"></script>
+</body></html>
