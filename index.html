@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>별사이 - 사주 궁합으로 그리는 나의 관계 지도</title>
-<meta name="claude:search" content="별사이 - 사주 궁합으로 그리는 나의 관계 지도. 생년월일시를 넣으면 사주(만세력, 사주팔자) 여덟 글자가 3D 별자리로 펼쳐지는 웹 앱. 나를 가운데 둔 빈 궤도에 아는 사람을 추가하면 궁합에 따라 가까운 별과 먼 별로 떠오르고, 옵시디언 그래프 뷰처럼 눌러서 이유를 읽는다. 오늘의 운세(일진), 잘 맞는 띠와 기질, 타고난 성향, 해마다의 흐름도 쉬운 말로 본다. 배경은 태어난 순간의 실제 밤하늘이고, 옻칠에 자개를 박은 듯한 어두운 우주와 백자에 푸른 그림을 그린 듯한 밝은 우주 가운데 고른다. 내 프로필에서 정보와 사람을 고치고 백업하거나 탈퇴할 수 있다.">
+<meta name="claude:search" content="별사이 - 사주 궁합으로 그리는 나의 관계 지도. 생년월일시를 넣으면 사주(만세력, 사주팔자) 여덟 글자가 3D 별자리로 펼쳐지는 웹 앱. 나를 가운데 둔 빈 궤도에 아는 사람을 추가하면 궁합에 따라 가까운 별과 먼 별로 떠오르고, 옵시디언 그래프 뷰처럼 눌러서 이유를 읽는다. 오늘의 운세(일진), 잘 맞는 띠와 기질, 타고난 성향, 해마다의 흐름도 쉬운 말로 본다. 배경은 태어난 순간의 실제 밤하늘이고, 달빛이 비친 밤 물결과 햇살이 부서지는 낮 물결 가운데 고른다. 내 프로필에서 정보와 사람을 고치고 백업하거나 탈퇴할 수 있다.">
 <meta name="description" content="나를 이해하고, 내 곁의 사람을 알아가세요. 오늘의 궁합부터 변화하는 인연의 흐름까지.">
 <meta name="application-name" content="별사이"><meta name="apple-mobile-web-app-title" content="별사이">
 <meta property="og:site_name" content="별사이"><meta property="og:title" content="별사이 - 사주 궁합으로 그리는 나의 관계 지도"><meta property="og:description" content="나를 이해하고, 내 곁의 사람을 알아가세요. 오늘의 궁합부터 변화하는 인연의 흐름까지."><meta property="og:type" content="website">
-<meta name="theme-color" content="#0a0c0f"><link rel="icon" href="icon-64.png" type="image/png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#0d1a20"><link rel="icon" href="icon-64.png" type="image/png"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 <script>try{document.documentElement.dataset.sky=JSON.parse(localStorage["saju-stars-v1"]).sky||"night"}catch(e){}</script>
@@ -22,8 +22,8 @@
 <p id="live" aria-live="polite"></p>
 <div id="caption" aria-live="polite"></div>
 <div id="pick" role="dialog" aria-labelledby="pickh" hidden><h2 id="pickh" class="sr">당신의 우주 스타일을 골라주세요!</h2>
-  <button type="button" class="night" data-sky="night"><span class="q" aria-hidden="true">당신의 우주 스타일을 골라주세요!</span><span class="n"><b>자개 밤하늘</b><em>어두운 화면</em><i>고르기</i></span></button>
-  <button type="button" class="day" data-sky="day"><span class="q" aria-hidden="true">당신의 우주 스타일을 골라주세요!</span><span class="n"><b>백자 낮하늘</b><em>밝은 화면</em><i>고르기</i></span></button></div>
+  <button type="button" class="night" data-sky="night"><span class="q" aria-hidden="true">당신의 우주 스타일을 골라주세요!</span><span class="n"><b>달빛 밤물결</b><em>어두운 화면</em><i>고르기</i></span></button>
+  <button type="button" class="day" data-sky="day"><span class="q" aria-hidden="true">당신의 우주 스타일을 골라주세요!</span><span class="n"><b>윤슬 낮물결</b><em>밝은 화면</em><i>고르기</i></span></button></div>
 <div id="dock"><p id="hint" hidden>아직 아무도 없어요. 떠오르는 사람부터 더해 보세요.</p><button id="add" class="go" type="button" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>사람 추가하기</button><button id="read" class="plain" type="button" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M4 10h12M4 15h7"/></svg><span id="readt"></span></button></div>
 <nav id="tabs" aria-label="보기">
   <button type="button" data-l="all"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2"/><ellipse cx="10" cy="10" rx="8" ry="4" transform="rotate(-25 10 10)"/></svg>한눈에</button><button type="button" data-l="today"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.5 4.5l1.3 1.3M14.2 14.2l1.3 1.3M15.5 4.5l-1.3 1.3M5.8 14.2l-1.3 1.3"/></svg>오늘</button><button type="button" data-l="me"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5c.8 4.6 2.9 6.7 7.5 7.5-4.6.8-6.7 2.9-7.5 7.5-.8-4.6-2.9-6.7-7.5-7.5 4.6-.8 6.7-2.9 7.5-7.5z"/></svg>나</button><button type="button" data-l="time"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 12c2.7-6 5.3-6 8 0s5.3 6 8 0"/></svg>흐름</button>

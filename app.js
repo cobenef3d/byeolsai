@@ -11,7 +11,7 @@ const thisYear=new Date().getFullYear(),KIN=['연인','친구','가족','동료'
 // 저장은 KIN 의 말 그대로 하고, 화면에 이름표로 보일 때만 kinName 을 쓴다
 const kinName=k=>k==='연인'?'연인(이성)':k;
 // 3D 별과 선의 색. [밤, 낮]. 화면 글의 색은 style.css 의 같은 이름 변수가 맡는다
-const TINT={ink:['#eceeea','#17264f'],near:['#7fd0b4','#1f7f68'],mid:['#c3c8c8','#66708a'],far:['#f08a6e','#c8452b'],deco:['#c4d3cf','#3c5fae'],e0:['#6fc493','#2a7d4f'],e1:['#f08a6e','#c8452b'],e2:['#d9b877','#946a12'],e3:['#cdd4de','#5f6b80'],e4:['#86b0f0','#2a5cc0']};
+const TINT={ink:['#f4ede1','#23404a'],near:['#f3bf9d','#c06a34'],mid:['#cbd1cb','#5f6c67'],far:['#93b6d6','#356694'],deco:['#d9d2c0','#5d8a8f'],e0:['#7fcaa0','#2a7a4e'],e1:['#f2937c','#bd412a'],e2:['#dcbd82','#8c6412'],e3:['#cfd6de','#5d6a7a'],e4:['#8fb4ee','#2f61b4']};
 let C=null,scene=null,stage='seed',lens='all',sel=null,year=thisYear,G=null,types=[],dayOff=0,mon=null,blank=true,group='';
 
 /* ---------- 입력 읽기 ---------- */
@@ -81,7 +81,7 @@ function buildGraph(){
  // 고르지 않은 관계의 사람들은 목록에 남기되 어느 보기에서도 보이지 않게 한다(lens 가 비어 있음)
  const rest=people().filter(p=>group&&p.kin!==group).map((t,i)=>({t,r:radius(t.score),a:2.6+i*2.39996,size:2,out:1}));
  [...spots,...rest].forEach(({t,r,a,size,out})=>{
-  N.push({id:t.id,kind:'person',word:[...t.name].slice(0,3).join(''),label:t.name,sub:`${kinName(t.kin)} · ${t.score}`,tint:t.zone,zone:t.zone,look:t.c.me,size:size*(.9+hash(t.id+'s')*.2),home:[Math.cos(a)*r,size+1.1+hash(t.id+'h')*2.2,Math.sin(a)*r],pr:120,lens:out?[]:['all'],out});
+  N.push({id:t.id,kind:'person',word:[...t.name].slice(0,3).join(''),label:t.name,sub:kinName(t.kin),tint:t.zone,zone:t.zone,look:t.c.me,size:size*(.9+hash(t.id+'s')*.2),home:[Math.cos(a)*r,size+1.1+hash(t.id+'h')*2.2,Math.sin(a)*r],pr:120,lens:out?[]:['all'],out});
   link(t.id,'me',t.zone==='far'?'bad':t.zone==='near'?'good':'plain',t.zone,{near:.92,mid:.7,far:.8}[t.zone],1.5,.1,1)});
  ties.forEach(([a,b,s])=>link(a,b,s>=64?'good':'bad',s>=64?'near':'far',.3,1,.18));
  // 오늘부터 이레: 앞쪽으로 둥글게 늘어선 일곱 별
@@ -185,7 +185,7 @@ me(){const ks=['hour','day','month','year'],cell=(k,j)=>{if(!C.P[k])return '<div
  ${P.hour?`<h3>나이 들수록</h3><p><b>태어난 시간의 분위기.</b> ${F.HOUR[P.hour[1]]}</p><p>${F.LATE[tb('hour')]}</p>`:''}
  <p class="line">${F.MOTTO[C.me][pl]}</p><button type="button" class="plain" data-prof>내 프로필</button>${foot}`},
 time(){return `<h2>해마다의 흐름</h2>${jump([['yv','한 해'],['j6','앞으로 10년'],...(C.luck?[['j7','큰 흐름']]:[])])}<p class="mute">그래프를 손가락으로 밀어 보세요. 작은 점은 한 해, 선은 앞뒤 해를 이은 흐름이에요.</p>${flow(168)}${key}<div id="yv">${yearView()}</div>
- <h3 id="j6">앞으로 10년</h3>${(()=>{const a=[...Array(10)].map((_,i)=>S.yearFlow(C,thisYear+i)).sort((p,q)=>q.score-p.score),b=(f,t)=>`<button type="button" class="row" data-yr="${f.yr}"><span class="dot" style="color:${zoneOf(f.score).c}"><b>${f.yr}</b></span><span>${yearText(f).h}<em>${t[f.tg]}</em></span><strong>${f.score}</strong></button>`;return `${chain([...Array(10)].map((_,i)=>{const f=S.yearFlow(C,thisYear+i);return {v:f.score,top:i?'':'올해',bot:String(f.yr).slice(2),attr:`data-yr="${f.yr}"`,on:f.yr===year,say:f.yr+'년'}}),'ten')}`+a.slice(0,3).map(f=>b(f,W.UP)).join('')+a.slice(-2).map(f=>b(f,W.DOWN)).join('')})()}
+ <h3 id="j6">앞으로 10년</h3>${(()=>{const a=[...Array(10)].map((_,i)=>S.yearFlow(C,thisYear+i)).sort((p,q)=>q.score-p.score),b=(f,t)=>`<button type="button" class="row" data-yr="${f.yr}"><span class="dot" style="color:var(--${zoneKey(f.score)})"><b>${f.yr}</b></span><span>${yearText(f).h}<em>${t[f.tg]}</em></span><strong>${f.score}</strong></button>`;return `${chain([...Array(10)].map((_,i)=>{const f=S.yearFlow(C,thisYear+i);return {v:f.score,top:i?'':'올해',bot:String(f.yr).slice(2),attr:`data-yr="${f.yr}"`,on:f.yr===year,say:f.yr+'년'}}),'ten')}`+a.slice(0,3).map(f=>b(f,W.UP)).join('')+a.slice(-2).map(f=>b(f,W.DOWN)).join('')})()}
  ${C.luck?`<h3 id="j7">10년마다 바뀌는 큰 흐름</h3>${(()=>{const q=[[0,29],[30,54],[55,85]].map(([a,b])=>{let v=0;for(let i=a;i<=b;i++)v+=S.yearFlow(C,C.solar.y+i).score;return v/(b-a+1)}),hi=Math.max(...q),g=W.SHAPE[hi-Math.min(...q)<4?3:q.indexOf(hi)];return `<p><b>${g[0]}</b> ${g[1]}</p>`})()}${C.luck.map((l,i)=>row('l'+i,`${l.age}세부터 · ${l.from}–${l.to}`,X.TG[S.tenGod(C.me,l.s)].yr.replace(/해$/,'시기'))).join('')}`:''}`}
 };
 const dayHead=(f,t)=>hero(f.score,zoneOf(f.score).c,dayText(f).h,`${t.getMonth()+1}월 ${t.getDate()}일 ${WD[t.getDay()]}요일`,mood(f.score));
@@ -211,7 +211,7 @@ function yearView(){const f=S.yearFlow(C,year),col=zoneOf(f.score).c,Q=yearText(
 const FX=18,flow=h=>`<div class="flow"><svg id="flow" data-h="${h}" style="height:${h}px" aria-hidden="true"></svg><input type="range" id="yr" min="${C.solar.y}" max="${C.solar.y+90}" value="${year}" aria-label="연도"></div>`;
 function drawFlow(){const v=$('flow');if(!v)return;const w=v.clientWidth,h=+v.dataset.h,bt=h-24,y0=C.solar.y,n=91,x=i=>FX+i/(n-1)*(w-2*FX),p=[...Array(n)].map((_,i)=>S.yearFlow(C,y0+i).score);
  const sm=p.map((_,i)=>{let s=0,k=0;for(let j=-2;j<=2;j++)if(p[i+j]!=null){const q=3-Math.abs(j);s+=p[i+j]*q;k+=q}return s/k}),Y=s=>bt-4-(Math.max(4,Math.min(98,s))-4)/94*(bt-24),line=sm.map((s,i)=>`${i?'L':'M'}${x(i).toFixed(1)} ${Y(s).toFixed(1)}`).join(''),ci=year-y0,ti=thisYear-y0,cx=x(ci),px=Math.max(24,Math.min(w-24,cx)),cur=(C.luck||[]).find(l=>year>=l.from&&year<l.from+10),X2=l=>x(Math.min(n-1,l.from-y0+10)),near=(a,b)=>Math.abs(a-b)<46;
- const stops=[[0,'var(--near)'],[.33,'var(--near)'],[.42,'var(--mid)'],[.52,'var(--mid)'],[.62,'var(--far)'],[1,'var(--far)']].map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join('');
+ const stops=[[0,'var(--warm)'],[.33,'var(--warm)'],[.42,'var(--mid)'],[.52,'var(--mid)'],[.62,'var(--far)'],[1,'var(--far)']].map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join('');
  v.innerHTML=`<defs><linearGradient id="fg" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${Y(100)}" y2="${Y(0)}">${stops}</linearGradient></defs>
  ${cur?`<rect x="${x(cur.from-y0)}" y="4" width="${Math.max(0,X2(cur)-x(cur.from-y0))}" height="${bt-4}" rx="6" fill="var(--ink)" opacity=".07"/>`:''}
  <g stroke="var(--track)"><path d="M${FX} ${Y(64)}H${w-FX}M${FX} ${Y(42)}H${w-FX}"/><path d="M${FX} ${bt}H${w-FX}" stroke="var(--wire)"/></g>
@@ -235,7 +235,7 @@ function detail(id){const n=nd(id);if(!n)return '';const k=n.kind;
  if(k==='luck'){const i=+id.slice(1),l=C.luck[i],a=S.tenGod(C.me,l.s),b=S.tenGod(C.me,S.MAIN[l.b]),q=luckLv(l),nth=C.luck.slice(0,i).filter(x=>luckLv(x)===q).length;
   const ys=[];for(let y=l.from;y<=l.to;y++)ys.push(S.yearFlow(C,y));const o=[...ys].sort((p,r)=>r.score-p.score),hi=o[0],lo=o.at(-1),one=l.age<10?W.KID[a]:l.age<20?W.AGE[1][a>>1]:W.LUCK1[a],two=l.age<10?W.AGE[1][b>>1]:W.LUCK2[b];
   return `<h2>${l.age}세부터 10년</h2><p class="mute">${l.from}–${l.to} · ${X.STEM[l.s].k}${X.BR[l.b].k}(${X.STEM[l.s].h}${X.BR[l.b].h}) 대운</p>${chain(ys.map(f=>({v:f.score,top:f.yr===thisYear?'올해':'',bot:String(f.yr).slice(2),attr:`data-yr="${f.yr}"`,on:f.yr===year,say:f.yr+'년'})),'ten')}${key}${i&&l.age>=15?`<p>${W.LUCKTURN[a]}</p>`:''}<p><b>앞 5년.</b> ${one}</p><p><b>뒤 5년.</b> ${two}</p><div class="note">${W.LUCKNOTE[q][nth%4]}</div>${l.age>=15&&l.to>=thisYear?`<h3>이 시기에 해 두면 좋은 일</h3><ul class="do">${W.LUCKDO[a].map(t=>`<li>${t}</li>`).join('')}</ul><h3>살펴볼 점</h3><p>${W.LUCKCARE[b]}</p>`:''}
-  <h3>눈여겨볼 해</h3>${[[hi,'가장 순한 해'],[lo,'가장 천천히 갈 해']].map(([f,t])=>`<button type="button" class="row" data-yr="${f.yr}"><span class="dot" style="color:${zoneOf(f.score).c}"><b>${f.yr}</b></span><span>${t}<em>${yearText(f).h}</em></span><strong>${f.score}</strong></button>`).join('')}${linked(id)}`}
+  <h3>눈여겨볼 해</h3>${[[hi,'가장 순한 해'],[lo,'가장 천천히 갈 해']].map(([f,t])=>`<button type="button" class="row" data-yr="${f.yr}"><span class="dot" style="color:var(--${zoneKey(f.score)})"><b>${f.yr}</b></span><span>${t}<em>${yearText(f).h}</em></span><strong>${f.score}</strong></button>`).join('')}${linked(id)}`}
  if(k==='person')return personDetail(id);
  return ''}
 // 띠와 기질 유형은 지도가 아니라 별도 창에서 본다
@@ -381,10 +381,10 @@ const setDay=i=>{dayOff=i;if(lens!=='today'||sel){const f=full;goLens('today');f
 // 닫기: 고른 보기는 그대로 두고 설명만 치워 별을 보여 준다
 const close=()=>go(null);
 let raf=0;const setYear=y=>{year=y;mon=null;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{push();drawFlow();if($('yv'))$('yv').innerHTML=yearView();if($('yc'))$('yc').innerHTML=yearCard();if($('yr'))$('yr').value=year})};
-/* ---------- 우주 스타일: 밤(자개)과 낮(백자) ---------- */
-const SKY={night:['자개 밤하늘','어두운 화면'],day:['백자 낮하늘','밝은 화면']},H=document.documentElement;
+/* ---------- 우주 스타일: 밤과 낮 ---------- */
+const SKY={night:['달빛 밤물결','어두운 화면'],day:['윤슬 낮물결','밝은 화면']},H=document.documentElement;
 // 화면 글과 상자의 색을 바꾼다. 3D는 scene.paint 가 맡는다
-function dressUp(k){H.dataset.sky=k;document.querySelector('meta[name=theme-color]').content=k==='day'?'#eef2f3':'#0a0c0f';badge()}
+function dressUp(k){H.dataset.sky=k;document.querySelector('meta[name=theme-color]').content=k==='day'?'#f2f1ea':'#0d1a20';badge()}
 const badge=async()=>{if(!scene||!C||stage!=='full')return;const me=C.me,k=store.sky,src=await scene.face(me,'me',144,k==='day'?1:0);if(C.me===me&&store.sky===k)$('profi').src=src};
 const setSky=k=>{store.sky=k;save();const p=scene?.paint(k==='day'?1:0,true);dressUp(k);return p};
 // 처음 한 번, 화면을 반으로 갈라 두 우주를 나란히 보여 주고 고르게 한다
