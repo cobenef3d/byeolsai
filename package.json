@@ -7,7 +7,7 @@
     "start": "python3 -m http.server 8000",
     "test": "node tests/text.cjs && node tests/engine.cjs",
     "three": "node tools/build-three.mjs",
-    "walk": "node tests/walk.cjs m form && node tests/walk.cjs m vault && node tests/walk.cjs m prof && node tests/walk.cjs m kin && node tests/walk.cjs d look"
+    "walk": "node tests/walk.cjs m form && node tests/walk.cjs m vault && node tests/walk.cjs m prof && node tests/walk.cjs m kin && node tests/walk.cjs m bond && node tests/walk.cjs d look"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

@@ -166,6 +166,22 @@ function withPerson(a,b){
   return {...finish(R,47),tg,back,rel,d};
 }
 
+/* ---------- 나누어 보는 궁합 ---------- */
+// 대화 마음 속도 일 약속 화해. 같은 관계라도 갈래마다 무게가 다르다. 십성(나에게 상대가, 상대에게 내가)과 지지 관계, 전체 점수로 잰다
+const AR=[// b 바탕, t 십성 열 가지의 무게, 태어난 날끼리, 해끼리, 달끼리, 천간합, 천간충, 귀인
+ {b:52,t:[8,-4,16,9,3,1,-15,-3,5,12],d:.5,y:.3,m:.5,hap:9,chung:-13,no:2},
+ {b:46,t:[1,-5,8,6,13,15,-3,9,0,8],d:.9,y:.4,m:.1,hap:19,chung:-4,no:4},
+ {b:58,t:[3,-5,6,-4,-6,8,-7,3,-1,7],d:1.7,y:.2,m:.6,hap:3,chung:-3,no:1},
+ {b:53,t:[2,-9,7,-3,12,13,-3,12,-4,3],d:.2,y:.3,m:1.7,hap:4,chung:-9,no:3},
+ {b:56,t:[-3,-18,8,-11,-2,17,-4,15,-7,7],d:.4,y:1,m:.6,hap:4,chung:-3,no:4},
+ {b:52,t:[-6,-10,10,-3,5,4,-10,1,2,12],d:1.3,y:.7,m:.3,hap:11,chung:-11,no:9}];
+function areas(a,b,r){const f=(k,at)=>BR_V[branchRel(a.P[k][1],b.P[k][1])]||0,has=k=>r.reasons.some(x=>x.k===k);
+  return AR.map(w=>clamp(w.b+(r.score-50)*.38+w.t[r.tg]*.95+w.t[r.back]*.65+f('day')*w.d*.8+f('year')*w.y*.8+f('month')*w.m*.8+(r.rel==='hap'?w.hap:r.rel?w.chung:0)+(has('noble')?w.no:0)+(has('nobleback')?w.no*.7:0)))}
+// 두 사람의 하루: 그날 각자의 흐름에, 그날 글자가 서로의 속마음 자리와 맺는 관계를 더한다
+function pairDay(a,b,score,y,m,d){const f=dayFlow(a,y,m,d),g=dayFlow(b,y,m,d),R=c=>BR_V[branchRel(f.b,c.P.day[1])]||0;return {...f,score:clamp(50+(score-50)*.22+(f.score-50)*.42+(g.score-50)*.42+(R(a)+R(b))*.45)}}
+// 두 사람의 해
+function pairYear(a,b,score,yr){const f=yearFlow(a,yr),g=yearFlow(b,yr);return {yr,me:f.score,you:g.score,score:clamp(50+(score-50)*.2+(f.score-50)*.5+(g.score-50)*.5)}}
+
 /* ---------- 해마다의 흐름 ---------- */
 function yearFlow(c,yr){
   const i=mod(yr-4,60),s=i%10,b=i%12,links=[];let v=50+c.fav[S_EL(s)]*13+c.fav[B_EL[b]]*17;
@@ -198,5 +214,5 @@ const dayWith=(f,score,branch)=>score*.6+(BR_V[branchRel(f.b,branch)]||0)*1.4;
 function seasons(c,yr){const y=mod(yr-4,10);return [0,1,2,3].map(q=>{let v=0;for(let i=0;i<3;i++){const m=q*3+i;v+=c.fav[S_EL(mod((y%5)*2+2+m,10))]+c.fav[B_EL[(m+2)%12]]*1.3}return v/3})}
 // 한 해의 열두 달(절기 기준 2월부터 다음 해 1월까지)
 function months(c,yr,ys){const y=mod(yr-4,10);return [...Array(12)].map((_,i)=>{const s=mod((y%5)*2+2+i,10),b=(i+2)%12;let v=50+(ys-50)*.3+c.fav[S_EL(s)]*11+c.fav[B_EL[b]]*14;for(const k of ['day','year']){const r=branchRel(c.P[k][1],b);if(r)v+=BR_V[r]*(k==='day'?.55:.25)}if(NOBLE[c.me].includes(b))v+=4;return {m:i===11?1:i+2,s,b,tg:tenGod(c.me,s),score:clamp(v)}})}
-window.Saju={months,seasons,dayFlow,dayWith,build,withStem,withBranch,withPerson,yearFlow,tenGod,stemRel,branchRel,S_EL,B_EL,MAIN,NOBLE,mod,sunLon,solveLon,lunarToSolar};
+window.Saju={areas,pairDay,pairYear,months,seasons,dayFlow,dayWith,build,withStem,withBranch,withPerson,yearFlow,tenGod,stemRel,branchRel,S_EL,B_EL,MAIN,NOBLE,mod,sunLon,solveLon,lunarToSolar};
 }

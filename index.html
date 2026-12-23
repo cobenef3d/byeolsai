@@ -14,7 +14,7 @@
 <canvas id="sky" aria-label="내 사주 관계 지도. 같은 내용을 옆 패널에서 글로 읽을 수 있어요."></canvas>
 <div id="labels" aria-hidden="true"></div>
 <header id="top">
-  <h1><img src="icon-mark.webp" width="192" height="192" alt="">별사이</h1>
+  <h1><img src="icon-mark.png" width="144" height="144" alt="">별사이</h1>
   <p id="lead">나를 이해하고, 내 곁의 사람을 알아가세요.<br>오늘의 궁합부터 변화하는 인연의 흐름까지.</p>
   <div id="tools"><button id="find" type="button" aria-label="별 찾기" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5"/><path d="M13 13l4 4"/></svg></button><button id="match" type="button">오늘의 짝</button><button id="prof" type="button" aria-label="내 프로필"><img id="profi" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%237d858b'/%3E%3C/svg%3E"></button></div>
 </header>
@@ -30,6 +30,7 @@
 </nav>
 <aside id="panel">
   <button id="close" type="button" aria-label="닫기"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+  <div id="head" hidden><nav id="nav" aria-label="바로 가기"></nav></div>
   <div id="body">
     <form id="form" novalidate autocomplete="off">
       <h2 id="fh">언제 태어나셨나요?</h2>
@@ -55,18 +56,18 @@
   </div>
 </aside>
 <div id="toast" role="status" hidden><span></span><button type="button">되돌리기</button></div>
-<dialog id="finder"><input id="q" placeholder="이름, 별 이름…" aria-label="노드 찾기"><div id="hits"></div></dialog>
+<dialog id="finder" aria-labelledby="fdh"><button type="button" class="x" data-x aria-label="닫기"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button><h2 id="fdh">내 사람들</h2><input id="q" placeholder="이름이나 별 이름" aria-label="사람과 별 찾기"><div id="hits"></div></dialog>
 <dialog id="adder"><button type="button" class="x" data-x aria-label="닫기"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button><h2 id="at">누구를 추가할까요?</h2>
 <form id="pf" novalidate autocomplete="off">
  <div class="two"><label for="pn">이름이나 별명<input id="pn" maxlength="12"></label><label for="pk">나와의 관계<select id="pk"></select></label></div>
  <div class="two"><label for="pb">생년월일<input id="pb" inputmode="numeric" placeholder="1993.08.21" maxlength="10"></label><label for="pt">태어난 시각 (선택)<input id="pt" inputmode="numeric" placeholder="모르면 비워 두기" maxlength="5"></label></div>
  <label for="pc">달력<select id="pc"><option value="solar">양력</option><option value="lunar">음력</option><option value="leap">음력 윤달</option></select></label>
- <p class="err" id="pe" role="alert"></p><button class="go" id="pgo">추가하기</button></form></dialog>
+ <p class="err" id="pe" role="alert"></p><div><button class="go" id="pgo">추가하기</button><button class="plain wide2" id="pmore">추가하고 한 명 더</button></div></form></dialog>
 <dialog id="vault"><button type="button" class="x" data-x aria-label="닫기"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button><h2 id="vt">백업</h2>
 <div class="pickseg" id="vk"><button type="button" data-v="out">백업하기</button><button type="button" data-v="in">불러오기</button></div>
 <div id="vout"><p id="vn"></p><textarea id="vc" readonly rows="4" aria-label="백업 코드"></textarea><p class="err" id="vm" role="status"></p><button type="button" class="go" id="vcopy">코드 복사하기</button><p class="mute small">가족과 친구의 생일도 들어 있으니 나만 보는 곳에 두세요.</p></div>
 <form id="vin" novalidate autocomplete="off"><p id="vh"></p><textarea id="vp" rows="4" aria-label="백업 코드 붙여 넣기" placeholder="여기에 붙여 넣기" spellcheck="false"></textarea><p class="err" id="ve" role="alert"></p><button class="go">불러오기</button></form></dialog>
 <dialog id="profile" aria-labelledby="pfh"><div class="head"><b id="pfh">내 프로필</b><button type="button" class="x" data-x aria-label="닫기"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></div><div id="pfb"></div></dialog>
 <dialog id="types" aria-labelledby="tyh"><div class="head"><b id="tyh">나와 맞는 유형</b><button type="button" class="x" data-x aria-label="닫기"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></div><div id="tv"></div></dialog>
-<script src="saju.js"></script><script src="words.js"></script><script src="pairs.js"></script><script src="self.js"></script><script src="daily.js"></script><script src="flow.js"></script><script src="types.js"></script><script src="sky.js"></script><script src="art.js"></script><script src="scene.js"></script><script src="app.js"></script>
+<script src="saju.js"></script><script src="words.js"></script><script src="pairs.js"></script><script src="bond.js"></script><script src="self.js"></script><script src="daily.js"></script><script src="flow.js"></script><script src="types.js"></script><script src="sky.js"></script><script src="art.js"></script><script src="scene.js"></script><script src="app.js"></script>
 </body></html>

@@ -117,7 +117,7 @@ const chip=id=>{const n=nd(id);return n?`<button type="button" data-go="${id}">$
 const row=(id,h,em,right,han)=>{const n=nd(id);return `<button type="button" class="row" data-go="${id}">${n.look!=null&&scene?`<img class="orb" src="${orb(n.look,id.replace('bud-',''),96)}" alt="">`:`<span class="dot${n.serif?' h':''}" style="color:var(--${n.tint})"><b>${esc(n.word)}</b></span>`}<span>${esc(h)}<em>${esc(em)}</em></span><strong>${esc(right??'')||ic('go')}</strong></button>`};
 const foot='<p class="mute small foot">사주는 오래된 해석 전통이고, 점수는 그 규칙을 숫자로 옮긴 거예요. 사람을 재는 잣대보다 이야깃거리로 써 주세요.</p>';
 // '나를·나와'로 시작하는 말은 '나에게'를 겹쳐 쓰지 않고, 상대 쪽에서 말할 때는 이름으로 바꾼다
-const toMe=w=>/^나[를와] /.test(w)?w:'나에게 '+w,toYou=(o,w)=>/^나[를와] /.test(w)?`나는 ${w[1]==='를'?J(o,'을','를'):J(o,'과','와')}${w.slice(2)}`:`${o}에게 나는 ${w}`;
+const toMe=w=>/^나[를와] /.test(w)?w:'나에게는 '+w,toYou=(o,w)=>/^나[를와] /.test(w)?`나는 ${w[1]==='를'?J(o,'을','를'):J(o,'과','와')}${w.slice(2)}`:`${o}에게 나는 ${w}`;
 function reason(r,name){const o=name?esc(name):'이 사람';let t,e='';
  if(r.k==='tg'){t=toMe(X.TG[r.tg].who);e=`${X.TG[r.tg].why} · ${X.TG[r.tg].k}`}
  else if(r.k==='tgback'){t=toYou(o,X.TG[r.tg].who);e=X.TG[r.tg].k}
@@ -141,13 +141,13 @@ const chain=(A,cls='')=>{const n=A.length,y=v=>Math.max(4,Math.min(96,(v-8)/86*1
  return `<div class="chain ${cls}" style="--n:${n}"><svg viewBox="0 0 ${n*10} 100" preserveAspectRatio="none" aria-hidden="true"><path d="${line}L${n*10-5} 100L5 100Z" fill="var(--ink)" opacity=".06"/><path d="${line}" fill="none" stroke="var(--wire)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>${A.map((a,i)=>`<button type="button" ${a.attr} aria-pressed="${!!a.on}" aria-label="${a.say} ${a.v}점"${i===hi?' class="hi"':''}><span>${a.top}</span><i><u style="bottom:${y(a.v)}%;background:${zoneOf(a.v).c}"></u><em style="bottom:${y(a.v)}%">${a.v}</em></i><b>${a.bot}</b></button>`).join('')}</div>`};
 const key=`<div class="key">${[['near','순풍'],['mid','잔잔함'],['far','맞바람']].map(([z,t])=>`<span><i style="background:${X.ZONE[z].c}"></i>${t}</span>`).join('')}</div>`;
 // 다섯 힘 오각형: 서로 낳아 주는 순서대로 놓는다
-const penta=()=>{const m=Math.max(.4,Math.ceil(Math.max(...C.el)*10)/10),pt=(i,q)=>{const a=(-90+i*72)*Math.PI/180;return [150+q*Math.cos(a),128+q*Math.sin(a)]},P=q=>[0,1,2,3,4].map(i=>pt(i,q).map(n=>n.toFixed(1)).join(' ')).join('L'),R=88;
- return `<svg class="penta" viewBox="0 0 300 246" role="img" aria-label="${C.el.map((v,i)=>`${X.EL[i].n} ${Math.round(v*100)}%`).join(', ')}"><g fill="none" stroke="var(--track)">${[1,.5].map(k=>`<path d="M${P(R*k)}Z"/>`).join('')}${[0,1,2,3,4].map(i=>`<path d="M150 128L${pt(i,R).join(' ')}"/>`).join('')}</g><path d="M${[0,1,2,3,4].map(i=>pt(i,Math.max(.02,C.el[i]/m)*R).map(n=>n.toFixed(1)).join(' ')).join('L')}Z" fill="var(--ink)" fill-opacity=".1" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>${C.el.map((v,i)=>{const [x,y]=pt(i,Math.max(.02,v/m)*R),[a,b]=pt(i,R+22);return `<circle cx="${x}" cy="${y}" r="6" fill="${X.EL[i].c}" stroke="var(--pan)" stroke-width="2"/><text x="${a}" y="${b+5}" text-anchor="middle">${X.EL[i].n}</text>`}).join('')}<text class="sm" x="154" y="${128-R+14}">${Math.round(m*100)}%</text></svg>`};
+const penta=(o)=>{const m=Math.max(.4,Math.ceil(Math.max(...C.el,...(o?.c.el||[]))*10)/10),pt=(i,q)=>{const a=(-90+i*72)*Math.PI/180;return [150+q*Math.cos(a),128+q*Math.sin(a)]},P=q=>[0,1,2,3,4].map(i=>pt(i,q).map(n=>n.toFixed(1)).join(' ')).join('L'),R=88;
+ return `<svg class="penta" viewBox="0 0 300 246" role="img" aria-label="${o?'나 ':''}${C.el.map((v,i)=>`${X.EL[i].n} ${Math.round(v*100)}%`).join(', ')}${o?`. ${esc(o.name)} ${o.c.el.map((v,i)=>`${X.EL[i].n} ${Math.round(v*100)}%`).join(', ')}`:''}"><g fill="none" stroke="var(--track)">${[1,.5].map(k=>`<path d="M${P(R*k)}Z"/>`).join('')}${[0,1,2,3,4].map(i=>`<path d="M150 128L${pt(i,R).join(' ')}"/>`).join('')}</g><path d="M${[0,1,2,3,4].map(i=>pt(i,Math.max(.02,C.el[i]/m)*R).map(n=>n.toFixed(1)).join(' ')).join('L')}Z" fill="var(--ink)" fill-opacity=".1" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>${o?`<path d="M${[0,1,2,3,4].map(i=>pt(i,Math.max(.02,o.c.el[i]/m)*R).map(n=>n.toFixed(1)).join(' ')).join('L')}Z" fill="var(--e4)" fill-opacity=".12" stroke="var(--e4)" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>`:''}${C.el.map((v,i)=>{const [x,y]=pt(i,Math.max(.02,v/m)*R),[a,b]=pt(i,R+22);return `${o?'':`<circle cx="${x}" cy="${y}" r="6" fill="${X.EL[i].c}" stroke="var(--pan)" stroke-width="2"/>`}<text x="${a}" y="${b+5}" text-anchor="middle">${X.EL[i].n}</text>`}).join('')}<text class="sm" x="154" y="${128-R+14}">${Math.round(m*100)}%</text></svg>`};
 const linked=id=>{const s=new Set();G.links.forEach(l=>{if(l.a===id)s.add(l.b);if(l.b===id)s.add(l.a)});s.delete('me');return s.size?`<h3>이어진 것들</h3><div class="chips">${[...s].slice(0,12).map(chip).join('')}</div>`:''};
 const fixes=R=>[...new Set(R.filter(r=>r.v<0&&X.FIX[r.k]).map(r=>X.FIX[r.k]))].slice(0,2);
 
-// 긴 글에서 원하는 곳으로 바로 가는 단추
-const jump=A=>`<div class="jump">${A.map(([i,t])=>`<button type="button" data-jump="${i}">${t}</button>`).join('')}</div>`;
+// 긴 글에서 원하는 곳으로 바로 가는 단추. 글 위의 머리줄(#head)에 놓여 함께 따라온다
+let NAV=[];const jump=A=>{NAV=A;return ''};
 const VIEWS={
 today(){const f=day(dayOff),D=dayText(f),n=f.no+seedOf(),at=(A,k=0,m=1)=>A[(n*m+k)%A.length],lv=v=>v>=64?0:v>=42?1:2,B2=buddies();
  const names=B2.map(p=>`<button type="button" data-go="${p.id}">${esc(p.name)}</button>`).join(''),w=dayOff?'이날':'오늘';
@@ -184,7 +184,7 @@ me(){const ks=['hour','day','month','year'],cell=(k,j)=>{if(!C.P[k])return '<div
  <h3 id="j5">어린 시절과 바탕</h3><p><b>${X.BR[P.year[1]].a}띠로 태어난 바탕.</b> ${F.ZOD[P.year[1]]} ${F.ROOT[tb('year')]}</p>
  ${P.hour?`<h3>나이 들수록</h3><p><b>태어난 시간의 분위기.</b> ${F.HOUR[P.hour[1]]}</p><p>${F.LATE[tb('hour')]}</p>`:''}
  <p class="line">${F.MOTTO[C.me][pl]}</p><button type="button" class="plain" data-prof>내 프로필</button>${foot}`},
-time(){return `<h2>해마다의 흐름</h2>${jump([['yv',year===thisYear?'올해':year+'년'],['j6','앞으로 10년'],...(C.luck?[['j7','큰 흐름']]:[])])}<p class="mute">그래프를 손가락으로 밀어 보세요. 작은 점은 한 해, 선은 앞뒤 해를 이은 흐름이에요.</p>${flow(168)}${key}<div id="yv">${yearView()}</div>
+time(){return `<h2>해마다의 흐름</h2>${jump([['yv','한 해'],['j6','앞으로 10년'],...(C.luck?[['j7','큰 흐름']]:[])])}<p class="mute">그래프를 손가락으로 밀어 보세요. 작은 점은 한 해, 선은 앞뒤 해를 이은 흐름이에요.</p>${flow(168)}${key}<div id="yv">${yearView()}</div>
  <h3 id="j6">앞으로 10년</h3>${(()=>{const a=[...Array(10)].map((_,i)=>S.yearFlow(C,thisYear+i)).sort((p,q)=>q.score-p.score),b=(f,t)=>`<button type="button" class="row" data-yr="${f.yr}"><span class="dot" style="color:${zoneOf(f.score).c}"><b>${f.yr}</b></span><span>${yearText(f).h}<em>${t[f.tg]}</em></span><strong>${f.score}</strong></button>`;return `${chain([...Array(10)].map((_,i)=>{const f=S.yearFlow(C,thisYear+i);return {v:f.score,top:i?'':'올해',bot:String(f.yr).slice(2),attr:`data-yr="${f.yr}"`,on:f.yr===year,say:f.yr+'년'}}),'ten')}`+a.slice(0,3).map(f=>b(f,W.UP)).join('')+a.slice(-2).map(f=>b(f,W.DOWN)).join('')})()}
  ${C.luck?`<h3 id="j7">10년마다 바뀌는 큰 흐름</h3>${(()=>{const q=[[0,29],[30,54],[55,85]].map(([a,b])=>{let v=0;for(let i=a;i<=b;i++)v+=S.yearFlow(C,C.solar.y+i).score;return v/(b-a+1)}),hi=Math.max(...q),g=W.SHAPE[hi-Math.min(...q)<4?3:q.indexOf(hi)];return `<p><b>${g[0]}</b> ${g[1]}</p>`})()}${C.luck.map((l,i)=>row('l'+i,`${l.age}세부터 · ${l.from}–${l.to}`,X.TG[S.tenGod(C.me,l.s)].yr.replace(/해$/,'시기'))).join('')}`:''}`}
 };
@@ -282,38 +282,57 @@ function typeList(kind){const L=near(kind),li=(z,h,a)=>a.length?`<div class="${z
  return `${top('나와 맞는 유형',`${kind==='stem'?'기질은 그 사람이 태어난 날로 정해져요. 말투와 행동으로도 짐작할 수 있어요.':'띠는 태어난 해로 정해지는 큰 분위기예요.'} 점수는 나를 기준으로 유형끼리 견준 값이에요.`)}
  <div class="who">${li('near','가까이할 사람',L.filter(t=>t.zone==='near'))}${li('far','거리를 둘 사람',L.filter(t=>t.zone==='far').reverse())}</div>${li('who one','편하게 지내기 좋은 사람',L.filter(t=>t.zone==='mid'))}`}
 // 궁합 글감 고르기: 사람을 올린 차례대로 꺼내서, 같은 갈래라도 내 사람들끼리는 다른 글이 가게 한다
-const Y=window.Pairs;let pairKey='',pairMemo={};
+const Y=window.Pairs,Z=window.Bond,YR=Object.fromEntries(Object.keys(Y.YEAR).map(k=>[k,[...Y.YEAR[k],...Z.YEAR[k]]]));let pairKey='',pairMemo={};
 function pairOf(p){if(pairKey!==peopleKey){pairKey=peopleKey;pairMemo={};const used={},el5=[0,1,2,3,4];
   const take=(id,A,seed,n=1)=>{const k=used[id]??=Math.floor(hash(id+seed)*A.length),r=[...Array(n)].map((_,i)=>A[(k+i)%A.length]);used[id]=k+n;return n===1?r[0]:r};
   // 할 일 셋: 두 사람에게 맞는 기운에서 고르되, 다른 사람에게 덜 준 것부터
   const seen={},todo=(es,seed)=>{const out=[];for(const e of es){const A=Y.DATE[e],o=Math.floor(hash(seed+e)*A.length),t=A.map((_,i)=>A[(i+o)%A.length]).filter(t=>!out.includes(t)).sort((a,b)=>(seen[a]||0)-(seen[b]||0))[0];seen[t]=(seen[t]||0)+1;out.push(t)}return out};
-  const zw=s=>s>=64?0:s>=42?1:2,rel=k=>(a,b)=>S.branchRel(a.P[k][1],b.P[k][1])||'none';
+  // 장면 셋: 상대가 맡는 역할(r)에 맞는 글 가운데, 같은 제목과 같은 글을 덜 쓴 것부터
+  const scenes=(A,r,seed)=>Object.keys(A).map(k=>({k,t:A[k][r],v:(used['sc'+k+r]||0)*9+(used['sc'+k]||0)+hash(seed+k)})).sort((a,b)=>a.v-b.v).slice(0,3).map(o=>{used['sc'+o.k+r]=(used['sc'+o.k+r]||0)+1;used['sc'+o.k]=(used['sc'+o.k]||0)+1;return [o.k,o.t]});
+  const zw=s=>s>=64?0:s>=42?1:2,yearKind=(a,b)=>zw(a)===zw(b)?['both','calm','hard'][zw(a)]:zw(a)<zw(b)?'me':'you',rel=k=>(a,b)=>S.branchRel(a.P[k][1],b.P[k][1])||'none';
   for(const p of peopleMemo){const c=p.c,z=p.zone,me=JSON.stringify(C.P),need=c.rank[0],s=X.STEM[c.me],te=el5.slice().sort((a,b)=>c.el[b]-c.el[a])[0],both=el5.slice().sort((a,b)=>C.fav[b]+c.fav[b]-C.fav[a]-c.fav[a])[0];
    const ry=rel('year')(C,c),rm=rel('month')(C,c),rd=rel('day')(C,c),gap=c.solar.y-C.solar.y,age=gap<-18?'elder':gap<-2?'older':gap<=2?'same':gap<=18?'younger':'kid';
-   const w1=zw(S.yearFlow(C,thisYear).score),w2=zw(S.yearFlow(c,thisYear).score),yk=w1===w2?['both','calm','hard'][w1]:w1<w2?'me':'you',kin=Y.KIN[p.kin]?p.kin:'그 밖',zi={near:0,mid:1,far:2}[z],work=p.kin==='상사'||p.kin==='동료',old=age==='elder',polite=old||work||p.kin==='그 밖';
+   const kin=Y.KIN[p.kin]?p.kin:'그 밖',zi={near:0,mid:1,far:2}[z],work=p.kin==='상사'||p.kin==='동료',old=age==='elder',polite=old||work||p.kin==='그 밖',ar=S.areas(C,c,p),mix=el5.map(e=>C.el[e]+c.el[e]),mo=el5.slice().sort((a,b)=>mix[b]-mix[a]),[lo,hi]=[C.me,c.me].sort((a,b)=>a-b),br=p.back>>1;
    pairMemo[p.id]={te,both,casual:!work,sum:take('sum'+z,Y.SUM[z],me),self:take('self'+c.me,[s.d+' '+s.rel,s.rel+' '+s.spot,s.spot+' '+s.d],''),mood:Y.MOOD[c.power][S.S_EL(c.me)],first:take('first'+ry,Y.FIRST[ry],me),
-    tg:take('tg'+p.tg,[X.TG[p.tg].more,Y.TG[p.tg]],''),back:take('back'+p.back,[X.TG[p.back].back,Y.BACK[p.back]],''),beat:rd==='none'?take('beat',[X.BEAT.none,...Y.BEAT2],me):X.BEAT[rd],work:take('work'+rm,Y.WORK[rm],me),
+    tg:take('tg'+p.tg,[X.TG[p.tg].more,Y.TG[p.tg]],''),back:take('back'+p.back,[X.TG[p.back].back,Y.BACK[p.back]],''),beat:rd==='none'?take('beat',[X.BEAT.none,...Y.BEAT2],me):X.BEAT[rd],work:take('work'+rm,[...Y.WORK[rm],...Z.WORK[rm]],me),
     mine:(j=>take('mine'+need+j,Y.MINE[need][j],me))(C.el[need]>=.2?0:1),give:(j=>take('give'+te+j,Y.GIVE[te][j],me))(C.fav[te]>=0?0:1),star:Object.fromEntries(Object.keys(c.stars).filter(k=>Y.STAR[k]).sort((a,b)=>(used['star'+a+'n']||0)-(used['star'+b+'n']||0)).slice(0,2).map(k=>{used['star'+k+'n']=(used['star'+k+'n']||0)+1;return [k,take('star'+k,Y.STAR[k][1],'')]})),date:work?take('datew',Y.DATEW,me,3):old?take('datee',Y.DATEE,me,3):todo([both,need,S.B_EL[c.P.day[1]]],me),ask:polite?take('askp',Y.ASKP,me,2):take('ask',Y.ASK,me,2),say:polite?take('sayp'+need,Y.SAYP[need],me):take('say'+need,Y.SAY[need],me),gift:work?take('giftw',Y.GIFTW,me,2):take('gift'+need,Y.GIFT[need],me,2),
-    fight:take('fight'+c.me,[s.fight,Y.FIGHT[c.me]],''),year:take('year'+yk,Y.YEAR[yk],me),kin:take('kin'+kin+zi,Y.KIN[kin][zi],me),age:take('age'+age,Y.AGE[age],me)}}}
+    fight:take('fight'+c.me,[s.fight,Y.FIGHT[c.me]],''),area:ar.map((v,i)=>({v,t:i===1&&kin==='연인'?take('love'+zw(v),Z.LOVE[zw(v)],me):take('area'+i+zw(v),Z.AREA[i].t[zw(v)],me)})),view:Z.VIEW[lo][hi-lo].split('|'),contact:Z.CONTACT[c.P.month[1]],trust:take('trust'+c.me,Z.TRUST[c.me],me),long:take('long'+br,Z.LONG[br],me),more:[mo[0],take('more'+mo[0],Z.MIX.more[mo[0]],me)],less:[mo[4],take('less'+mo[4],Z.MIX.less[mo[4]],me)],
+    scene:scenes(work||p.kin==='그 밖'?Z.SCENEP:Z.SCENE,p.tg>>1,p.id),sorry:polite?Z.SORRYP[c.me]:take('sorry'+c.me,Z.SORRY[c.me],me),kinview:take('kv'+kin+br,Z.KINVIEW[kin][br],me),
+    // 여섯 해: 같은 갈래의 해가 이어져도 글은 겹치지 않는다
+    years:(n=>[...Array(6)].map((_,i)=>{const f=S.pairYear(C,c,p.score,thisYear+i),k=yearKind(f.me,f.you);n[k]??=take('year'+k,YR[k].map((_,j)=>j),me);return {...f,t:YR[k][n[k]++%YR[k].length]}}))({}),kin:take('kin'+kin+zi,[...Y.KIN[kin][zi],...Z.KIN[kin][zi]],me),age:take('age'+age,Y.AGE[age],me)}}}
  return pairMemo[p.id]}
 // 앞으로 30일 가운데 두 사람 모두에게 바람이 좋은 사흘
 const meetDays=(p,weekday)=>[...Array(30)].map((_,i)=>{const t=dateOf(i+1),a=[t.getFullYear(),t.getMonth()+1,t.getDate()],f=S.dayFlow(C,...a),g=S.dayFlow(p.c,...a);return {t,v:Math.min(f.score,g.score)+f.dom[0]*.3+g.dom[0]*.3}}).filter(({t})=>!weekday||t.getDay()%6).sort((a,b)=>b.v-a.v).slice(0,3).sort((a,b)=>a.t-b.t).map(({t})=>`${t.getMonth()+1}월 ${t.getDate()}일(${WD[t.getDay()]})`).join(', ');
+// 두 사람의 이레와 여섯 해. 고른 날과 해만 다시 그린다
+let duoDay=0,duoYear=0;
+const duoWeek=p=>{const D=[0,1,2,3,4,5,6].map(i=>{const t=dateOf(i);return {t,...S.pairDay(C,p.c,p.score,t.getFullYear(),t.getMonth()+1,t.getDate())}}),o=[...D].sort((a,b)=>b.score-a.score),nm=t=>t===D[0]?'오늘':t===D[1]?'내일':WD[t.t.getDay()]+'요일',f=D[duoDay],l=lvOf(f.score),n=people().indexOf(people().find(q=>q.id===p.id));
+ return `${chain(D.map((g,i)=>({v:g.score,top:i?WD[g.t.getDay()]:'오늘',bot:g.t.getDate(),attr:`data-dd="${i}"`,on:i===duoDay,say:nm(g)})))}<p class="half"><b>${nm(f)}.</b> ${Z.WEEK[l][(f.no*3+n*7)%10]}</p><p>이레 가운데 가장 잘 맞는 날은 <b>${nm(o[0])}</b>, 한 박자 쉬어 갈 날은 <b>${nm(o[6])}</b>이에요.</p>`};
+const duoYears=p=>{const A=pairOf(p).years,f=A[duoYear],N=esc(p.name);return `${chain(A.map((g,i)=>({v:g.score,top:i?'':'올해',bot:String(g.yr).slice(2),attr:`data-dy="${i}"`,on:i===duoYear,say:g.yr+'년'})))}<p class="half"><b>${f.yr}년.</b> 나는 ${mood(f.me)} ${f.me}, ${J(N,'은','는')} ${mood(f.you)} ${f.you}. ${f.t}</p>`};
 function personDetail(id){const n=nd(id);
  {const p=people().find(p=>p.id===id),g=X.TG[p.tg],s=X.STEM[p.c.me];
-  const c=p.c,nm=esc(p.name),q=pairOf(p),br=X.BR[c.P.day[1]],best=p.reasons.find(r=>r.v>0),worst=p.reasons.find(r=>r.v<0),plain=r=>reason(r,p.name).match(/<div><?(.*?)<em>/)[1].replace(/ · .*/,''),N=J(nm,'은','는'),
-   f1=S.yearFlow(C,thisYear),f2=S.yearFlow(c,thisYear),st=Object.keys(q.star),days=meetDays(p,!q.casual);
-  return `${hero(p.score,X.ZONE[p.zone].c,nm,esc(kinName(p.kin)),X.ZONE[p.zone].long,'',art(c),headline(c))}<p>${q.sum}</p><p>${best?`두 사람에게 가장 힘이 되는 점은 <b>‘${plain(best)}’</b>`:''}${best&&worst?'이고, ':best?'이에요.':''}${worst?`${best?'':'두 사람이 '}가장 살펴야 할 점은 <b>‘${plain(worst)}’</b>이에요.`:''}</p>
-  <h3>${N} 어떤 사람인가요</h3><p><b>${s.t}.</b> ${q.self}</p><p>${q.mood}</p><p>${X.BR[c.P.month[1]].season}</p><p><b>가까워지면 ${br.t}</b>${tail(br.t)?'이에요':'예요'}. ${br.d}</p>
-  ${st.length?`<h3>${J(nm,'이','가')} 지닌 별</h3>${st.map(k=>`<p><b>${Y.STAR[k][0]}.</b> ${q.star[k]}</p>`).join('')}`:''}
-  <h3>첫인상</h3><p>${q.first}</p><h3>나에게는 어떤 사람인가요</h3><p><b>${g.who}.</b> ${q.tg}</p><h3>${J(nm,'이','가')} 보는 나</h3><p>${q.back}</p>
-  <h3>함께 지내는 박자</h3><p><b>${q.beat[0]}.</b> ${q.beat[1]}</p><h3>함께 일하거나 계획할 때</h3><p>${q.work}</p>
-  <h3>서로 주고받는 기운</h3><p>${N} <b>${X.EL[q.te].n} 기운</b>이 가장 세요. ${q.give}</p><p>${q.mine}</p>
-  <h3>함께하면 좋은 것</h3><ol class="todo">${q.date.map(t=>{const [a,b]=t.split('|');return `<li><b>${a}</b><span>${/[요다]$/.test(b)?b+'.':b}</span></li>`}).join('')}</ol><dl>${q.casual?`<dt>좋아할 만한 자리</dt><dd>${Y.PLACE[c.P.day[1]]}.</dd>`:''}<dt>둘에게 좋은 계절과 시간</dt><dd>${Y.WHEN[q.both]}</dd><dt>한 달 안에 ${q.casual?'만나기':'이야기 나누기'} 좋은 날</dt><dd>${days}</dd></dl>
-  <h3>마음을 여는 말</h3><dl><dt>이런 걸 물어보세요</dt><dd>${q.ask.map(t=>`“${t}”`).join('<br>')}</dd><dt>힘이 되는 한마디</dt><dd>“${q.say}”</dd><dt>작은 선물</dt><dd>${q.gift.join(', ')}</dd></dl>
-  <h3>다툼이 생기면</h3><p>${q.fight}</p>
-  <h3>올해 두 사람</h3><p>나는 ${mood(f1.score)} ${f1.score}, ${N} ${mood(f2.score)} ${f2.score}. ${q.year}</p>
-  <h3>${p.kin==='그 밖'?'이 사이를 지키는 법':`${p.kin} 사이를 지키는 법`}</h3><p>${q.kin} ${q.age}</p><dl><dt>조심할 점</dt><dd>${g.care}</dd><dt>편하게 지내는 법</dt><dd>${[g.tip,...fixes(p.reasons)].join(' ')}</dd></dl>
-  <h3>왜 이 점수인가요</h3>${p.reasons.slice(0,8).map(r=>reason(r,p.name)).join('')}${p.c.unknown?'<p class="mute small">태어난 시각 없이 여섯 글자로 본 결과예요.</p>':''}${linked(id)}<p style="margin-top:24px"><button type="button" class="plain" data-edit="${esc(p.pid)}">${ic('edit')}고치기</button> <button type="button" class="plain" data-del="${esc(p.pid)}">${ic('down')}지도에서 내리기</button></p>${foot}`}}
+  const c=p.c,nm=esc(p.name),q=pairOf(p),br=X.BR[c.P.day[1]],best=p.reasons.find(r=>r.v>0),worst=p.reasons.find(r=>r.v<0),plain=r=>reason(r,p.name).match(/<div><?(.*?)<em>/)[1].replace(/ · .*|^나에게는 /g,''),N=J(nm,'은','는'),
+   st=Object.keys(q.star),days=meetDays(p,!q.casual),kin=p.kin==='그 밖'?'':p.kin,ch=(i,t)=>`<h3 id="${i}">${t}</h3>`,O=q.area.map((a,i)=>({...a,n:Z.AREA[i].n})).sort((a,b)=>b.v-a.v),
+   all=[...people()].sort((a,b)=>b.score-a.score),at=all.findIndex(x=>x.id===id),nx=all.length>1?all[(at+1)%all.length]:null;
+  return `${jump([['p1','궁합'],['p2','사람'],['p3','우리'],['p4','함께'],['p5','화해'],['p6','흐름'],['p7','점수']])}${hero(p.score,X.ZONE[p.zone].c,nm,esc(kinName(p.kin)),X.ZONE[p.zone].long,'',art(c),headline(c))}<p>${q.sum}</p>
+  <div class="note view"><span>${J(X.STEM[C.me].img,'과','와')} ${J(s.img,'이','가')} 만나면</span><b>${q.view[0]}</b>${q.view[1]}</div>
+  ${ch('p1','나누어 보는 궁합')}<p>${best?`두 사람에게 가장 힘이 되는 점은 <b>‘${plain(best)}’</b>`:''}${best&&worst?'이고, ':best?'이에요. ':''}${worst?`${best?'':'두 사람이 '}가장 살펴야 할 점은 <b>‘${plain(worst)}’</b>이에요. `:''}갈래로 나누면 <b>${O[0].n}</b>${tail(O[0].n)?'이':'가'} 가장 수월하고, 정성이 가장 필요한 곳은 <b>${O[5].n}</b>${tail(O[5].n)?'이에요':'예요'}.</p>
+  <div class="doms">${q.area.map((a,i)=>`<div><b>${Z.AREA[i].n}</b><div class="meter" role="img" aria-label="${Z.AREA[i].q} ${a.v}점"><i style="width:${a.v}%;background:${zoneOf(a.v).c}"></i></div><strong>${a.v}</strong><p>${a.t}</p></div>`).join('')}</div>
+  ${ch('p2',`${N} 어떤 사람인가요`)}<p><b>${s.t}.</b> ${q.self}</p><p>${q.mood}</p><p>${X.BR[c.P.month[1]].season}</p><p><b>가까워지면 ${br.t}</b>${tail(br.t)?'이에요':'예요'}. ${br.d}</p>
+  ${st.length?`<h4>타고난 별</h4>${st.map(k=>`<p><b>${Y.STAR[k][0]}.</b> ${q.star[k]}</p>`).join('')}`:''}
+  <h4>연락하는 습관</h4><p>${q.contact}</p><h4>믿음이 쌓이는 길</h4><p>${q.trust}</p>
+  ${ch('p3','우리 사이')}<h4>첫인상</h4><p>${q.first}</p><h4>나에게는 이런 사람</h4><p><b>${g.who}.</b> ${q.tg}</p><h4>${J(nm,'이','가')} 보는 나</h4><p>${q.back}</p>
+  <h4>${kin?`${J(kin,'으로','로')} 보면`:'인연으로 보면'}</h4><p>${q.kinview}</p><h4>오래 볼수록</h4><p>${q.long}</p>
+  <h4>두 사람의 기운</h4>${penta(p)}<div class="key duo"><span><i style="background:var(--ink)"></i>나</span><span><i style="background:var(--e4)"></i>${nm}</span></div><p><b>둘이 모이면 ${X.EL[q.more[0]].n} 기운이 넉넉해요.</b> ${q.more[1]}</p><p><b>모자란 것은 ${X.EL[q.less[0]].n} 기운이에요.</b> ${q.less[1]}</p>
+  <p>${N} <b>${X.EL[q.te].n} 기운</b>이 가장 세요. ${q.give}</p><p>${q.mine}</p>
+  ${ch('p4','함께 지내기')}<p><b>${q.beat[0]}.</b> ${q.beat[1]}</p><h4>이럴 때 우리는</h4><dl>${q.scene.map(([k,t])=>`<dt>${k}</dt><dd>${t}</dd>`).join('')}</dl>
+  <h4>함께 일하거나 계획할 때</h4><p>${q.work}</p>
+  <h4>함께하면 좋은 것</h4><ol class="todo">${q.date.map(t=>{const [a,b]=t.split('|');return `<li><b>${a}</b><span>${/[요다]$/.test(b)?b+'.':b}</span></li>`}).join('')}</ol>${q.casual?`<dl><dt>좋아할 만한 자리</dt><dd>${Y.PLACE[c.P.day[1]]}.</dd></dl>`:''}
+  <h4>마음을 여는 말</h4><dl><dt>이런 걸 물어보세요</dt><dd>${q.ask.map(t=>`“${t}”`).join('<br>')}</dd><dt>힘이 되는 한마디</dt><dd>“${q.say}”</dd><dt>작은 선물</dt><dd>${q.gift.join(', ')}</dd></dl>
+  ${ch('p5','다툼과 화해')}<p>${q.fight}</p><dl><dt>화해의 첫마디</dt><dd>“${q.sorry}”</dd><dt>조심할 점</dt><dd>${g.care}</dd><dt>편하게 지내는 법</dt><dd>${[g.tip,...fixes(p.reasons)].join(' ')}</dd></dl>
+  <h4>${kin?`${kin} 사이를 지키는 법`:'이 사이를 지키는 법'}</h4><p>${q.kin} ${q.age}</p>
+  ${ch('p6','두 사람의 흐름')}<h4>앞으로 이레</h4><div id="duow">${duoWeek(p)}</div><h4>앞으로 여섯 해</h4><div id="duoy">${duoYears(p)}</div><dl><dt>둘에게 좋은 계절과 시간</dt><dd>${Y.WHEN[q.both]}</dd><dt>한 달 안에 ${q.casual?'만나기':'이야기 나누기'} 좋은 날</dt><dd>${days}</dd></dl>
+  ${ch('p7','왜 이 점수인가요')}${p.reasons.slice(0,8).map(r=>reason(r,p.name)).join('')}${p.c.unknown?'<p class="mute small">태어난 시각 없이 여섯 글자로 본 결과예요.</p>':''}${linked(id).replace(/h3/g,'h4')}<p style="margin-top:24px"><button type="button" class="plain" data-edit="${esc(p.pid)}">${ic('edit')}고치기</button> <button type="button" class="plain" data-del="${esc(p.pid)}">${ic('down')}지도에서 내리기</button></p>${foot}
+  ${nx?`<h3>다음 사람</h3>${row(nx.id,nx.name,`${kinName(nx.kin)} · ${headline(nx.c)}`,String(nx.score)).replace('data-go','data-next')}`:''}`}}
 
 /* ---------- 화면 전환 ---------- */
 // 휴대폰: 지도 위에는 작은 카드만 띄우고, '자세히'를 누르면 전체 화면으로 읽는다. 넓은 화면: 오른쪽 패널.
@@ -328,10 +347,17 @@ function card(){
  return `${q('.hero')||q('h2')}<div class="clamp">${t.content.querySelector('p:not(.mute)')?.innerHTML||''}</div>${more}`}
 function show(){if(stage==='seed')return;const on=!!sel||(lens!=='all'&&!quiet);if(!on)full=false;const isCard=small()&&!full;
  B.classList.toggle('open',on);B.classList.toggle('full',on&&small()&&!isCard);
- if(on){V.innerHTML=isCard?card():sel?detail(sel):VIEWS[lens]();$('body').scrollTop=0;drawFlow()}
+ if(on){NAV=[];V.innerHTML=isCard?card():sel?detail(sel):VIEWS[lens]();$('body').scrollTop=0;drawFlow();headRow(isCard)}
  document.querySelectorAll('#tabs button').forEach((b,i)=>{b.setAttribute('aria-current',b.dataset.l===lens);if(b.dataset.l===lens)$('tabs').style.setProperty('--i',i)});
- $('add').hidden=on||lens!=='all';$('read').hidden=on||lens==='all';$('readt').textContent={today:'운세 읽기',me:'내 풀이 읽기',time:'흐름 읽기'}[lens]||'';$('hint').hidden=on||lens!=='all'||store.people.length>0;$('find').hidden=store.people.length<4;
+ $('add').hidden=on||lens!=='all';$('read').hidden=on||lens==='all';$('readt').textContent={today:'운세 읽기',me:'내 풀이 읽기',time:'흐름 읽기'}[lens]||'';$('hint').hidden=on||lens!=='all'||store.people.length>0;$('find').hidden=store.people.length<2;
  kinRow(on);insets();rest()}
+// 머리줄: 닫기 단추와 글이 겹치지 않게 따로 둔다. 갈 곳이 여럿인 글은 바로 가기를, 아니면 스크롤한 뒤 제목을 보여 준다
+function headRow(isCard){$('head').hidden=isCard;if(isCard)return;$('nav').innerHTML=NAV.length?NAV.map(([i,t])=>`<button type="button" data-jump="${i}">${t}</button>`).join(''):`<b>${esc(V.querySelector('h2,.yr strong')?.textContent||'')}</b>`;$('nav').scrollLeft=0;spy()}
+let spyT=0;function spy(){spyT=0;if($('head').hidden)return;const y=$('body').scrollTop,top=$('body').getBoundingClientRect().top;$('head').classList.toggle('on',y>6);$('head').classList.toggle('far',y>70);if(!NAV.length)return;
+ const end=y+$('body').clientHeight>=$('body').scrollHeight-4,k=end?NAV.length-1:Math.max(0,NAV.findLastIndex(([i])=>($(i)?.getBoundingClientRect().top??1e9)-top<90));
+ $('nav').querySelectorAll('button').forEach((b,i)=>{const was=b.getAttribute('aria-current')==='true';b.setAttribute('aria-current',i===k);if(i===k&&!was)$('nav').scrollTo({left:b.offsetLeft-$('nav').clientWidth/2+b.offsetWidth/2,behavior:'smooth'})})}
+$('body').addEventListener('scroll',()=>{spyT||=requestAnimationFrame(spy)},{passive:true});
+$('nav').onclick=e=>{const t=$(e.target.closest('button')?.dataset.jump);if(t)$('body').scrollTo({top:$('body').scrollTop+t.getBoundingClientRect().top-$('body').getBoundingClientRect().top+parseFloat(getComputedStyle(t).paddingTop)-16,behavior:'smooth'})};
 // 관계로 골라 보기: 관계가 두 가지 이상일 때만, 지도를 볼 때만 보인다
 function kinRow(on){const el=$('kins'),ks=KIN.filter(k=>store.people.some(p=>p.kin===k)),key=ks.join();el.hidden=on||lens!=='all'||ks.length<2;
  if(el.dataset.k!==key){el.dataset.k=key;el.innerHTML=['',...ks].map(k=>`<button type="button" data-kin="${k}">${k?kinName(k):'모두'}</button>`).join('')}
@@ -342,14 +368,14 @@ const PW=428; // 넓은 화면에서 오른쪽 패널의 너비 (style.css 의 -
 function insets(){if(!scene)return;const p=$('panel');
  if(B.classList.contains('picking'))return scene.insets(innerWidth<innerHeight?{l:0,r:0,t:70,b:70}:{l:0,r:0,t:innerHeight*.24,b:innerHeight*.16});
  if(B.classList.contains('away'))return scene.insets({l:0,r:0,t:0,b:0});
- if(stage==='seed')return scene.insets(small()?{l:0,r:0,t:104,b:p.offsetHeight-8}:{l:0,r:PW,t:110,b:60});
+ if(stage==='seed')return scene.insets(small()?{l:0,r:0,t:104,b:p.offsetHeight+16}:{l:0,r:PW,t:110,b:60});
  const open=B.classList.contains('open'),d=$('hint').hidden?0:34,k=$('kins').hidden?0:40;
- scene.insets(small()?{l:0,r:0,t:58+k,b:open&&!full?p.offsetHeight+$('tabs').offsetHeight:$('tabs').offsetHeight+84+d}:{l:0,r:open?PW:0,t:64+k,b:open?30:112+d})}
+ scene.insets(small()?{l:0,r:0,t:58+k,b:open&&!full?p.offsetHeight+$('tabs').offsetHeight:$('tabs').offsetHeight+84+d}:{l:0,r:open?PW:0,t:64+k,b:open?30:112+d*2.2})}
 function goLens(l){lens=l;sel=null;full=false;quiet=false;push();scene?.lens(l);show()}
-function go(id){if(stage==='seed'||busyIntro)return;if(id==='year')return goLens('time');if(id?.startsWith('d-'))return setDay(+id.slice(2));if(id==='me'&&lens==='me')return goLens('me');if(id?.startsWith('bud-'))id=id.slice(4);
+function go(id,keep){if(stage==='seed'||busyIntro)return;if(id==='year')return goLens('time');if(id?.startsWith('d-'))return setDay(+id.slice(2));if(id==='me'&&lens==='me')return goLens('me');if(id?.startsWith('bud-'))id=id.slice(4);
  // 지금 고른 관계가 아닌 사람을 열면 모두 보기로 돌아간다
  if(id&&nd(id)?.out){group='';push()}
- sel=id&&nd(id)?id:null;full=false;quiet=!sel;if(sel&&!nd(sel).lens.includes(lens)){lens=nd(sel).lens[0]||'all';push();scene?.lens(lens)}
+ sel=id&&nd(id)?id:null;full=!!keep&&full;quiet=!sel;duoDay=duoYear=0;if(sel&&!nd(sel).lens.includes(lens)){lens=nd(sel).lens[0]||'all';push();scene?.lens(lens)}
  scene?.focus(sel);show()}
 const setDay=i=>{dayOff=i;if(lens!=='today'||sel){const f=full;goLens('today');full=f}else{quiet=false;push()}const y=$('body').scrollTop;show();$('body').scrollTop=y};
 // 닫기: 고른 보기는 그대로 두고 설명만 치워 별을 보여 준다
@@ -389,7 +415,7 @@ $('close').onclick=close;$('read').onclick=()=>{quiet=false;show()};
 // 자정을 넘겨 다시 열면 오늘을 새로 고친다
 let stamp=new Date().toDateString();document.addEventListener('visibilitychange',()=>{const t=new Date().toDateString();if(!document.hidden&&t!==stamp){stamp=t;dayOff=0;if(stage==='full'){push();if(lens==='today'&&!sel)show()}}});
 V.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if('go' in d)go(d.go||null);else if('full' in d){full=true;show()}else if(d.jump){const t=$(d.jump);if(t)$('body').scrollTo({top:$('body').scrollTop+t.getBoundingClientRect().top-$('body').getBoundingClientRect().top-(innerWidth>820?16:64),behavior:'smooth'})}else if(d.mo){mon=+d.mo;$('yv').innerHTML=yearView()}else if(d.day)setDay(+d.day);
+ if('go' in d)go(d.go||null);else if('full' in d){full=true;show()}else if(d.next)go(d.next,true);else if(d.dd||d.dy){const p=people().find(p=>p.id===sel);if(d.dd){duoDay=+d.dd;$('duow').innerHTML=duoWeek(p)}else{duoYear=+d.dy;$('duoy').innerHTML=duoYears(p)}}else if(d.mo){mon=+d.mo;$('yv').innerHTML=yearView()}else if(d.day)setDay(+d.day);
  else if(d.yr){if(lens!=='time'||sel)goLens('time');setYear(+d.yr);$('body').scrollTop=0}
  else if(d.edit)openAdder(store.people.find(p=>String(p.pid)===d.edit));
  else if('prof' in d)openProfile();else if(d.del)drop(d.del,()=>{sel=null;goLens('all')})});
@@ -402,7 +428,7 @@ V.addEventListener('pointerdown',e=>{on=e.target.closest('.flow');if(on){on.setP
 let toastT=0;function toast(t,undo,label='되돌리기'){const el=$('toast');([...document.querySelectorAll('dialog[open]')].at(-1)||B).append(el);el.firstElementChild.textContent=t;el.lastElementChild.textContent=label;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,6000);el.lastElementChild.onclick=()=>{el.hidden=true;undo()}}
 /* 사람 추가와 고치기 */
 $('pk').innerHTML=KIN.map(k=>`<option value="${k}">${kinName(k)}</option>`).join('');typing($('pb'),fmtDate);typing($('pt'),fmtTime);
-function openAdder(p){editing=p||null;const n=v=>String(v).padStart(2,'0');$('at').textContent=p?'정보 고치기':'누구를 추가할까요?';$('pgo').textContent=p?'저장하기':'추가하기';$('pe').textContent='';
+function openAdder(p){editing=p||null;const n=v=>String(v).padStart(2,'0');$('at').textContent=p?'정보 고치기':'누구를 추가할까요?';$('pgo').textContent=p?'저장하기':'추가하기';$('pmore').hidden=!!p;$('pe').textContent='';
  if(p||!$('pn').value){$('pn').value=p?.name||'';$('pb').value=p?`${p.y}.${n(p.m)}.${n(p.d)}`:'';$('pt').value=p&&p.h!=null?`${n(p.h)}:${n(p.mi)}`:'';if(p)$('pk').value=p.kin;$('pc').value=p?.cal||'solar'}$('adder').showModal()}
 $('add').onclick=()=>{if(group)$('pk').value=group;openAdder()};
 $('pf').addEventListener('submit',e=>{e.preventDefault();
@@ -410,7 +436,9 @@ $('pf').addEventListener('submit',e=>{e.preventDefault();
  const er=!name?'이름이나 별명을 넣어 주세요.':!d?'생년월일을 여덟 자리로 넣어 주세요. 예: 19930821':!t?'시각은 네 자리로 넣거나 비워 두세요.':!editing&&store.people.length>=60?'예순 명까지 추가할 수 있어요.':'';
  if(er){$('pe').textContent=er;return}
  const p={pid:editing?.pid||Date.now().toString(36),name,kin:$('pk').value,cal:$('pc').value,...d,...t},c=S.build(personInput(p));if(c.error){$('pe').textContent=c.error;return}
- store.people=editing?store.people.map(q=>q.pid===editing.pid?p:q):[...store.people,p];save();for(const i of ['pn','pb','pt'])$(i).value='';$('adder').close();push();if($('profile').open)profile();else go('p'+p.pid);fonts(name);
+ store.people=editing?store.people.map(q=>q.pid===editing.pid?p:q):[...store.people,p];save();for(const i of ['pn','pb','pt'])$(i).value='';push();fonts(name);
+ if(e.submitter===$('pmore')){$('pn').focus();toast(`${name} 별을 띄웠어요.`,()=>{store.people=store.people.filter(q=>q.pid!==p.pid);save();push();show();if($('profile').open)profile()});show();if($('profile').open)profile();return}
+ $('adder').close();if($('profile').open)profile();else go('p'+p.pid);
  // 백업하지 않은 사람이 셋 이상 늘면 한 번만 알려 준다
  if(!editing&&!store.bk?.told&&store.people.length-(store.bk?.n||0)>=3){store.bk={...store.bk,told:1};save();toast(store.bk.n?'새로 더한 사람들도 백업해 둘까요?':'사람들을 백업해 둘까요?',()=>openVault('out'),'백업하기')}});
 /* 백업: 내 정보와 사람들을 글자 한 덩어리로 바꾼다. 서버를 거치지 않고, 풀이와 점수는 불러온 뒤 다시 계산한다 */
@@ -468,8 +496,8 @@ $('types').addEventListener('close',rest);
 tv.addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if(d.kind){kind=d.kind;typesHome()}else if(d.td){const y=$('types').scrollTop;typeDay=+d.td;typesHome();$('types').scrollTop=y}else if(d.go){$('types').close();go(d.go)}else if(d.type){tv.innerHTML='<button type="button" class="back" data-home>'+ic('back')+'유형 목록</button>'+typeDetail(d.type);$('types').scrollTop=0}else if('home' in d)typesHome()});
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-x]'))d.close()}));
 // 찾기
-const dlg=$('finder');function hits(){const q=$('q').value.trim();const T=G.nodes.filter(n=>n.kind!=='buddy').map(n=>({n,t:[n.label,n.word,n.sub,n.kind==='star'?X.STAR[n.id.slice(2)].k:''].join(' ')})).filter(o=>!q||o.t.includes(q)).sort((a,b)=>(b.n.kind==='person')-(a.n.kind==='person')).slice(0,q?20:8);$('hits').innerHTML=T.map(o=>row(o.n.id,o.n.label,o.n.sub||'','')).join('')||'<p class="mute">찾는 별이 없어요. 이름이나 별 이름으로 찾아보세요.</p>'}
-$('find').onclick=()=>{$('q').value='';hits();dlg.showModal()};$('q').oninput=hits;$('q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('hits').querySelector('button')?.click()}};
+const dlg=$('finder');function hits(){const q=$('q').value.trim();const one=p=>row(p.id,p.name,`${kinName(p.kin)} · ${X.ZONE[p.zone].long}`,String(p.score));if(!q){$('hits').innerHTML=[...people()].sort((a,b)=>b.score-a.score).map(one).join('');return}const T=G.nodes.filter(n=>n.kind!=='buddy').map(n=>({n,t:[n.label,n.word,n.sub,n.kind==='star'?X.STAR[n.id.slice(2)].k:''].join(' ')})).filter(o=>o.t.includes(q)).sort((a,b)=>(b.n.kind==='person')-(a.n.kind==='person')).slice(0,20);$('hits').innerHTML=T.map(o=>o.n.kind==='person'?one(people().find(p=>p.id===o.n.id)):row(o.n.id,o.n.label,o.n.sub||'','')).join('')||'<p class="mute">찾는 별이 없어요. 이름이나 별 이름으로 찾아보세요.</p>'}
+$('find').onclick=()=>{$('q').value='';hits();dlg.showModal();dlg.scrollTop=0;if(!small())$('q').focus()};$('q').oninput=hits;$('q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('hits').querySelector('button')?.click()}};
 dlg.onclick=e=>{const b=e.target.closest('[data-go]');if(b){dlg.close();go(b.dataset.go)}};
 addEventListener('keydown',e=>{if(stage==='seed'||document.querySelector('dialog[open]'))return;const ty=/INPUT|TEXTAREA|SELECT/.test(e.target.tagName);if(e.key==='Escape'&&(sel||lens!=='all'))close();if(!ty&&e.key==='/'||(e.key==='k'&&(e.metaKey||e.ctrlKey))){e.preventDefault();$('find').click()}});
 let wide=innerWidth>860;addEventListener('resize',()=>{const w=innerWidth>860;if(w!==wide){wide=w;show()}insets();drawFlow()});
