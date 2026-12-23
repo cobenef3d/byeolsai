@@ -5,9 +5,11 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const CITY=[['서울·경기',127],['인천',126.7],['강릉·속초',128.9],['춘천',127.7],['대전·세종',127.4],['청주',127.5],['전주',127.1],['광주',126.9],['목포',126.4],['대구',128.6],['부산',129.1],['울산',129.3],['창원',128.7],['제주',126.5],['평양',125.8],['보정하지 않음 (해외 출생)','']];
 $('city').innerHTML=CITY.map(([n,v])=>`<option value="${v}">${n}</option>`).join('');
 const KEY='saju-stars-v1';let store={};try{store=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({input:store.input,people:store.people,bk:store.bk}))}catch{}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({input:store.input,people:store.people,bk:store.bk,sky:store.sky}))}catch{}};
 store.people=Array.isArray(store.people)?store.people:[];
 const thisYear=new Date().getFullYear(),KIN=['연인','친구','가족','동료','상사','그 밖'];
+// 3D 별과 선의 색. [밤, 낮]. 화면 글의 색은 style.css 의 같은 이름 변수가 맡는다
+const TINT={ink:['#eceeea','#17264f'],near:['#7fd0b4','#1f7f68'],mid:['#c3c8c8','#66708a'],far:['#f08a6e','#c8452b'],deco:['#c4d3cf','#3c5fae'],e0:['#6fc493','#2a7d4f'],e1:['#f08a6e','#c8452b'],e2:['#d9b877','#946a12'],e3:['#cdd4de','#5f6b80'],e4:['#86b0f0','#2a5cc0']};
 let C=null,scene=null,stage='seed',lens='all',sel=null,year=thisYear,G=null,types=[],dayOff=0,mon=null,blank=true;
 
 /* ---------- 입력 읽기 ---------- */
@@ -34,54 +36,55 @@ const posNodes={hour:[-10,0,0],month:[9.2,0,0],year:[15.8,0,0]};
 function calcTypes(){types=[...X.STEM.map((t,i)=>({id:'s'+i,stem:i,...S.withStem(C,i),word:t.w,label:t.img+' 같은 사람',color:null})),...X.BR.map((t,i)=>({id:'b'+i,br:i,...S.withBranch(C,i),word:t.a,label:t.a+'띠'}))];
  // 유형 점수는 '나를 기준으로 한 상대 비교'로 펼쳐서 누구에게나 가까운 쪽과 먼 쪽이 보이게 한다
  for(const g of [types.slice(0,10),types.slice(10)]){const m=g.reduce((p,t)=>p+t.score,0)/g.length,sd=Math.sqrt(g.reduce((p,t)=>p+(t.score-m)**2,0)/g.length)||1;g.forEach(t=>{t.score=Math.max(6,Math.min(96,Math.round(53+(t.score-m)/sd*17)));t.zone=t.score>=64?'near':t.score>=42?'mid':'far'})}
- types.sort((a,b)=>b.score-a.score);matchLabel()}
+ types.sort((a,b)=>b.score-a.score)}
 // 조사 고르기: 받침이 있으면 앞, 없으면 뒤
 const tail=w=>{const c=w.charCodeAt(w.length-1)-44032;return c>=0&&c<11172&&c%28>0},J=(w,a,b)=>w+(tail(w)?a:b)
 let peopleKey='',peopleMemo=[],spotMemo=null;
 const personInput=p=>({y:p.y,m:p.m,d:p.d,h:p.h??12,mi:p.mi??0,unknown:p.h==null,cal:p.cal,lon:127});
 const people=()=>{const key=JSON.stringify([C.P,C.fav,store.people]);if(key!==peopleKey){peopleKey=key;spotMemo=null;peopleMemo=store.people.map(p=>{const c=S.build(personInput(p));return c.error?null:{...p,c,...S.withPerson(C,c),id:'p'+p.pid}}).filter(Boolean)}return peopleMemo};
 function placePeople(){const P=people();if(spotMemo)return spotMemo;
- const size=Math.max(1.5,2.7-P.length*.03),gap=size*5.2,pts=[...P.map((t,i)=>({t,size,r:radius(t.score),a:2.6+i*2.39996})),...[21.5,32.6,43].map(r=>({r,a:Math.PI/2,fix:1}))];
+ const size=Math.max(1.5,3.7-P.length*.04),gap=size*5.2,pts=[...P.map((t,i)=>({t,size,r:radius(t.score),a:2.6+i*2.39996})),...[21.5,32.6,43].map(r=>({r,a:Math.PI/2,fix:1}))];
  for(let n=0;n<160;n++)for(const p of pts){if(p.fix)continue;let f=0;for(const q of pts)if(p!==q){const da=Math.atan2(Math.sin(p.a-q.a),Math.cos(p.a-q.a)),d=Math.hypot(p.r-q.r,(p.r+q.r)/2*da);if(d<gap)f+=(da>=0?1:-1)*(gap-d)/p.r*.18}p.a+=f}
  // 사람들끼리는 뚜렷한 사이만, 한 사람에 세 줄까지 잇는다
  const all=[],deg={};for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const s=(S.withPerson(P[i].c,P[j].c).score+S.withPerson(P[j].c,P[i].c).score)/2;if(s>=64||s<42)all.push([P[i].id,P[j].id,s])}
  const ties=all.sort((a,b)=>Math.abs(b[2]-53)-Math.abs(a[2]-53)).filter(([a,b])=>(deg[a]||0)<3&&(deg[b]||0)<3&&(deg[a]=(deg[a]||0)+1,deg[b]=(deg[b]||0)+1));
  return spotMemo={spots:pts.filter(p=>!p.fix),ties}}
 function buildGraph(){
- const N=[],L=[],c=C,el=i=>X.EL[i],seed=stage==='seed',link=(a,b,kind,color,o,w,bend)=>L.push({a,b,kind,color,o,w,bend});
+ const N=[],L=[],c=C,el=i=>X.EL[i],seed=stage==='seed',link=(a,b,kind,tint,o,w,bend)=>L.push({a,b,kind,tint,o,w,bend});
  // 나와 여덟 글자
- const E=S.S_EL(c.me);N.push({id:'me',kind:'me',word:lens==='me'&&!seed?X.STEM[c.me].h:'나',serif:lens==='me'&&!seed,label:seed&&blank?'':headline(c),sub:'',big:1,color:el(E).c,fill:1,darkInk:E===3||E===2,core:1,size:4.6,home:[0,0,0],pr:200,glow:.9,lens:['all','today','me','time'],seed:1});
+ const E=S.S_EL(c.me),plain=!seed&&lens!=='me',mine=headline(c);
+ N.push({id:'me',kind:'me',word:'나',label:seed?blank?'':mine:plain?'나':mine,sub:seed?'':lens==='me'?`태어난 날의 글자 ${X.STEM[c.me].h}`:lens==='all'?mine:'',big:1,tint:'e'+E,look:c.me,core:1,size:4.6,home:[0,0,0],pr:200,lens:['all','today','me','time'],seed:1});
  for(const k in c.P)c.P[k].forEach((g,j)=>{if(k==='day'&&!j)return;const e=j?S.B_EL[g]:S.S_EL(g),w=j?X.BR[g]:X.STEM[g],p=k==='day'?[0,-8.6,0]:[posNodes[k][0],j?-4.5:4,posNodes[k][2]];
-  N.push({id:`c-${k}-${j}`,kind:'char',word:w.h,serif:1,label:`${w.k} · ${j?w.a:w.img}`,sub:j?X.POS[k].q:'',color:el(e).c,size:2.15,face:1,home:p,pr:70,lens:['me'],glow:.5});
-  link('me',`c-${k}-${j}`,'plain',el(e).c,seed?.55:.4,.9,k==='year'?j?-.22:.22:.05)});
- for(const k in c.P)if(k!=='day')link(`c-${k}-0`,`c-${k}-1`,'plain','#ece6d8',.4,.8,0);
- c.inner.forEach(r=>{const id=([k,j])=>k==='day'&&!j?'me':`c-${k}-${j}`,g=X.REL[r.rel].good>0;link(id(r.a),id(r.b),g?'good':'bad',g?X.ZONE.near.c:X.ZONE.far.c,.85,1.4,.3)});
+  N.push({id:`c-${k}-${j}`,kind:'char',word:w.h,serif:1,label:`${w.k} · ${j?w.a:w.img}`,sub:j?X.POS[k].q:'',tint:'e'+e,size:2.2,face:1,home:p,pr:70,lens:['me']});
+  link('me',`c-${k}-${j}`,'plain','e'+e,.45,1,k==='year'?j?-.22:.22:.05)});
+ for(const k in c.P)if(k!=='day')link(`c-${k}-0`,`c-${k}-1`,'plain','ink',.35,1,0);
+ c.inner.forEach(r=>{const id=([k,j])=>k==='day'&&!j?'me':`c-${k}-${j}`,g=X.REL[r.rel].good>0;link(id(r.a),id(r.b),g?'good':'bad',g?'near':'far',.85,1.4,.3)});
  if(seed)return G={nodes:N,links:L};
  // 다섯 힘
- for(let i=0;i<5;i++){const x=i-2,ro=X.ROLE[S.mod(i-E,5)];N.push({id:'e'+i,kind:'el',word:el(i).n,label:ro.n,sub:Math.round(c.el[i]*100)+'%',color:el(i).c,size:1.5+Math.sqrt(c.el[i])*3.2,face:1,home:[x*7.6,18-x*x*.8,0],pr:60,glow:.2+c.el[i]*1.6,lens:['me'],ring:i===c.rank[0]?.6:0});
-  link('e'+i,'e'+(i+1)%5,'good',el(i).c,.5,1,.1);link('e'+i,'me','plain',el(i).c,.12+c.el[i]*.9,.8,.1)}
+ for(let i=0;i<5;i++){const x=i-2,ro=X.ROLE[S.mod(i-E,5)];N.push({id:'e'+i,kind:'el',word:el(i).n,label:ro.n,sub:`${el(i).n} ${Math.round(c.el[i]*100)}%`,tint:'e'+i,look:i*2,size:1.3+Math.sqrt(c.el[i])*3,face:1,home:[x*7.6,18-x*x*.8,0],pr:60,lens:['me'],ring:i===c.rank[0]?.8:0});
+  link('e'+i,'e'+(i+1)%5,'good','e'+i,.45,1,.1);link('e'+i,'me','plain','e'+i,.12+c.el[i]*.9,1,.1)}
  // 타고난 별
- const st=Object.keys(c.stars);st.forEach((s,i)=>{const x=i-(st.length-1)/2;N.push({id:'x-'+s,kind:'star',word:X.STAR[s].w,label:X.STAR[s].n,color:'#efe3c4',size:1.45,face:1,home:[x*Math.min(8,32/st.length),-17+x*x*.35,0],pr:40,lens:['me'],glow:.5});
-  c.stars[s].forEach(k=>link('x-'+s,`c-${k}-1`,'plain','#efe3c4',.3,.8,.12))});
+ const st=Object.keys(c.stars);st.forEach((s,i)=>{const x=i-(st.length-1)/2;N.push({id:'x-'+s,kind:'star',word:X.STAR[s].w,label:X.STAR[s].n,tint:'deco',size:1.6,face:1,home:[x*Math.min(8,32/st.length),-17+x*x*.35,0],pr:40,lens:['me']});
+  c.stars[s].forEach(k=>link('x-'+s,`c-${k}-1`,'plain','deco',.3,1,.12))});
  // 내 사람들: 반지름은 점수, 각도는 서로 겹치지 않게. 해를 바꿀 때마다 다시 계산하지 않도록 기억해 둔다
  const {spots,ties}=placePeople();
- spots.forEach(({t,r,a,size})=>{const z=X.ZONE[t.zone].c;
-  N.push({id:t.id,kind:'person',word:[...t.name].slice(0,3).join(''),label:t.name,sub:`${t.kin} · ${t.score}`,color:z,fill:.35,size,home:[Math.cos(a)*r,1.2,Math.sin(a)*r],pr:120,ring:.55,glow:.9,lens:['all']});
-  link(t.id,'me',t.zone==='far'?'bad':t.zone==='near'?'good':'plain',z,t.zone==='mid'?.45:.7,1.5,.1)});
- ties.forEach(([a,b,s])=>link(a,b,s>=64?'good':'bad',s>=64?X.ZONE.near.c:X.ZONE.far.c,.35,.9,.18));
+ spots.forEach(({t,r,a,size})=>{
+  N.push({id:t.id,kind:'person',word:[...t.name].slice(0,3).join(''),label:t.name,sub:`${t.kin} · ${t.score}`,tint:t.zone,zone:t.zone,look:t.c.me,size:size*(.9+hash(t.id+'s')*.2),home:[Math.cos(a)*r,size+1.1+hash(t.id+'h')*2.2,Math.sin(a)*r],pr:120,lens:['all']});
+  link(t.id,'me',t.zone==='far'?'bad':t.zone==='near'?'good':'plain',t.zone,t.zone==='mid'?.3:.5,1.2,.1)});
+ ties.forEach(([a,b,s])=>link(a,b,s>=64?'good':'bad',s>=64?'near':'far',.3,1,.18));
  // 오늘부터 이레: 앞쪽으로 둥글게 늘어선 일곱 별
- for(let i=0;i<7;i++){const f=day(i),x=i-3,on=i===dayOff,z=zoneOf(f.score).c;
-  N.push({id:'d-'+i,kind:'day',word:String(f.d),label:dayName(i),sub:String(f.score),color:z,fill:on?.42:.14,size:on?2.3:1.6,ring:on?.7:0,glow:on?1:.3,home:[x*5.4,-2,13-x*x*.75],pr:on?90:60,lens:['today']});
-  if(i)link('d-'+(i-1),'d-'+i,'chain','#ece6d8',.35,.9,0);if(on)link('d-'+i,'me',f.score>=64?'good':f.score<42?'bad':'plain',z,.9,1.6,.1)}
- buddies().forEach((p,i)=>{N.push({id:'bud-'+p.id,kind:'buddy',word:[...p.name].slice(0,3).join(''),label:p.name,sub:'함께하면 좋은 사람',color:X.ZONE.near.c,fill:.35,size:2.1,ring:.4,glow:.8,home:[i?-11:11,8.5,-3],pr:85,lens:['today']});link('bud-'+p.id,'d-'+dayOff,'good',X.ZONE.near.c,.5,1.1,.12)});
+ for(let i=0;i<7;i++){const f=day(i),x=i-3,on=i===dayOff,z=zoneKey(f.score);
+  N.push({id:'d-'+i,kind:'day',word:String(f.d),label:dayName(i),sub:String(f.score),tint:z,fill:on?1:0,size:on?2.3:1.7,home:[x*5.4,-2,13-x*x*.75],pr:on?90:60,lens:['today']});
+  if(i)link('d-'+(i-1),'d-'+i,'chain','ink',.35,1,0);if(on)link('d-'+i,'me',f.score>=64?'good':f.score<42?'bad':'plain',z,.9,1.6,.1)}
+ buddies().forEach((p,i)=>{N.push({id:'bud-'+p.id,kind:'buddy',word:[...p.name].slice(0,3).join(''),label:p.name,sub:'함께하면 좋은 사람',tint:'near',look:p.c.me,size:2.3,home:[i?-11:11,8.5,-3],pr:85,lens:['today']});link('bud-'+p.id,'d-'+dayOff,'good','near',.5,1.1,.12)});
  // 10년 흐름과 고른 해
  const f=S.yearFlow(c,year);let yh=[16,-20,0];
  c.luck?.forEach((l,i)=>{const a=.3+i*.72,r=15+i*.7,h=[Math.cos(a)*r,-12.5-i*2.3,Math.sin(a)*r],cur=f.luck===l;if(cur)yh=[Math.cos(a+.2)*(r+6.5),h[1]+2.5,Math.sin(a+.2)*(r+6.5)];
-  N.push({id:'l'+i,kind:'luck',word:l.age+'세',label:`${l.from}–${l.to}`,color:[X.ZONE.near,X.ZONE.mid,X.ZONE.far][luckLv(l)].c,size:cur?2.3:1.6,home:h,pr:cur?75:35,ring:cur?.7:0,glow:cur?.9:.3,lens:['time']});
-  i?link('l'+(i-1),'l'+i,'chain','#ece6d8',.6,1.2,0):link('c-month-1','l0','plain','#ece6d8',.3,.8,0)});
- N.push({id:'year',kind:'year',word:String(year),label:year===thisYear?'올해':year+'년',sub:yearText(f).h,color:zoneOf(f.score).c,fill:.4,size:2.6,home:yh,pr:90,glow:1,lens:['time']});
- link('year','me','good','#ece6d8',.5,1.2,.1);if(f.luck)link('year','l'+f.luck.i,'plain','#ece6d8',.6,1,0);
- f.links.forEach(r=>{const g=X.REL[r.rel].good>0,[k,j]=r.at;link('year',k==='day'&&!j?'me':`c-${k}-${j}`,g?'good':'bad',g?X.ZONE.near.c:X.ZONE.far.c,.75,1.4,.14)});
+  N.push({id:'l'+i,kind:'luck',word:l.age+'세',label:`${l.from}–${l.to}`,tint:['near','mid','far'][luckLv(l)],fill:cur?1:0,size:cur?2.5:2.05,home:h,pr:cur?75:35,lens:['time']});
+  i?link('l'+(i-1),'l'+i,'chain','ink',.6,1.2,0):link('c-month-1','l0','plain','ink',.3,1,0)});
+ N.push({id:'year',kind:'year',word:String(year),label:year===thisYear?'올해':year+'년',sub:yearText(f).h,tint:zoneKey(f.score),fill:1,size:2.6,home:yh,pr:90,lens:['time']});
+ link('year','me','good','ink',.5,1.2,.1);if(f.luck)link('year','l'+f.luck.i,'plain','ink',.6,1,0);
+ f.links.forEach(r=>{const g=X.REL[r.rel].good>0,[k,j]=r.at;link('year',k==='day'&&!j?'me':`c-${k}-${j}`,g?'good':'bad',g?'near':'far',.75,1.4,.14)});
  return G={nodes:N,links:L}}
 /* ---------- 오늘 ---------- */
 const WD='일월화수목금토',dateOf=i=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate()+i)};
@@ -92,13 +95,14 @@ const dayName=i=>i===0?'오늘':i===1?'내일':WD[dateOf(i).getDay()]+'요일';
 const buddies=()=>{const f=day(dayOff);return people().map(p=>({...p,v:S.dayWith(f,p.score,p.c.P.day[1])})).filter(p=>p.v>=36).sort((a,b)=>b.v-a.v).slice(0,2)};
 // 10년 흐름의 세기. 별 색과 풀이가 같은 기준을 쓴다
 const luckLv=l=>{const v=C.fav[S.S_EL(l.s)]+C.fav[S.B_EL[l.b]];return v>.5?0:v<-.5?2:1};
-const zoneOf=s=>s>=64?X.ZONE.near:s>=42?X.ZONE.mid:X.ZONE.far;
-const push=()=>{buildGraph();scene?.setGraph(G)};
+const zoneKey=s=>s>=64?'near':s>=42?'mid':'far',zoneOf=s=>X.ZONE[zoneKey(s)];
+// 배경은 태어난 순간의 실제 하늘. 시각을 모르면 그날 밤 아홉 시로 본다
+const push=()=>{buildGraph();if(scene){const {solar:o,input:i,unknown:u}=C;scene.setGraph(G);scene.birth(Date.UTC(o.y,o.m-1,o.d,(u?21:i.h)-9,u?0:i.mi)/864e5+2440587.5,i.lon??127)}};
 
 /* ---------- 패널 조각 ---------- */
-const nd=id=>G.nodes.find(n=>n.id===id);
+const nd=id=>G.nodes.find(n=>n.id===id),orb=(look,id,px)=>scene.portrait(look,id,px,store.sky==='day'?1:0);
 const chip=id=>{const n=nd(id);return n?`<button type="button" data-go="${id}">${esc(n.label)}</button>`:''};
-const row=(id,h,em,right,han)=>{const n=nd(id);return `<button type="button" class="row" data-go="${id}"><span class="dot${n.serif?' h':''}" style="color:${n.color}"><b>${esc(n.word)}</b></span><span>${esc(h)}<em>${esc(em)}</em></span><strong>${esc(right??'')||ic('go')}</strong></button>`};
+const row=(id,h,em,right,han)=>{const n=nd(id);return `<button type="button" class="row" data-go="${id}">${n.look!=null&&scene?`<img class="orb" src="${orb(n.look,id.replace('bud-',''),96)}" alt="">`:`<span class="dot${n.serif?' h':''}" style="color:var(--${n.tint})"><b>${esc(n.word)}</b></span>`}<span>${esc(h)}<em>${esc(em)}</em></span><strong>${esc(right??'')||ic('go')}</strong></button>`};
 const foot='<p class="mute small foot">사주는 오래된 해석 전통이고, 점수는 그 규칙을 숫자로 옮긴 거예요. 사람을 재는 잣대보다 이야깃거리로 써 주세요.</p>';
 // '나를·나와'로 시작하는 말은 '나에게'를 겹쳐 쓰지 않고, 상대 쪽에서 말할 때는 이름으로 바꾼다
 const toMe=w=>/^나[를와] /.test(w)?w:'나에게 '+w,toYou=(o,w)=>/^나[를와] /.test(w)?`나는 ${w[1]==='를'?J(o,'을','를'):J(o,'과','와')}${w.slice(2)}`:`${o}에게 나는 ${w}`;
@@ -111,19 +115,19 @@ function reason(r,name){const o=name?esc(name):'이 사람';let t,e='';
  else{const x=X.REL[r.k];t=x.n+(r.at?` · ${X.WHERE[r.at]}`:'');e=`${x.d} · ${x.k}`}
  const w=Math.min(50,Math.abs(r.v)*2.7),pt=Math.round(Math.abs(r.v)),up=r.v>0;
  return `<div class="why"><div>${t}<em>${e}</em></div><div class="bar" role="img" aria-label="${up?'더하기':'빼기'} ${pt}점"><b>${up?'+':'−'}${pt}</b><span><i class="${up?'up':'dn'}" style="width:${w}%"></i></span></div></div>`}
-const ICON={go:'<path d="M8 5l5 5-5 5"/>',back:'<path d="M12 5l-5 5 5 5"/>',edit:'<path d="M4 16l1-4 8-8 3 3-8 8z"/>',down:'<path d="M10 4v11M5 10l5 5 5-5"/>'},ic=k=>`<svg class="ic" viewBox="0 0 20 20" aria-hidden="true">${ICON[k]}</svg>`;
+const ICON={go:'<path d="M8 5l5 5-5 5"/>',back:'<path d="M12 5l-5 5 5 5"/>',edit:'<path d="M4 16l1-4 8-8 3 3-8 8z"/>',plus:'<path d="M10 4v12M4 10h12"/>',down:'<path d="M10 4v11M5 10l5 5 5-5"/>'},ic=k=>`<svg class="ic" viewBox="0 0 20 20" aria-hidden="true">${ICON[k]}</svg>`;
 // 점수 고리: 아래가 열린 270도 눈금. 42와 64에서 구역이 바뀐다
 const ring=(v,c,unit='')=>{const r=42,L=2*Math.PI*r,A=.75*L,at=(p,q)=>{const a=(135+270*p/100)*Math.PI/180;return `${(50+q*Math.cos(a)).toFixed(2)} ${(50+q*Math.sin(a)).toFixed(2)}`},[ex,ey]=at(v,r).split(' ');
- return `<svg class="ring" viewBox="0 0 100 100" role="img" aria-label="${v}${unit||'점'}"><g fill="none" stroke-linecap="round" stroke-width="5"><circle cx="50" cy="50" r="${r}" stroke="#30363b" stroke-dasharray="${A} ${L}" transform="rotate(135 50 50)"/><circle class="arc" cx="50" cy="50" r="${r}" stroke="${c}" stroke-dasharray="${A*v/100} ${L}" transform="rotate(135 50 50)"/></g>${unit?'':[42,64].map(p=>`<path d="M${at(p,33)}L${at(p,36.5)}" stroke="#6b737b" stroke-width="1.5"/>`).join('')}<circle cx="${ex}" cy="${ey}" r="5.5" fill="${c}" stroke="#191c1f" stroke-width="2.5"/><text x="50" y="${unit?59:60}" text-anchor="middle" font-size="${unit?24:29}">${v}${unit}</text></svg>`};
+ return `<svg class="ring" viewBox="0 0 100 100" role="img" aria-label="${v}${unit||'점'}"><g fill="none" stroke-linecap="round" stroke-width="5"><circle cx="50" cy="50" r="${r}" stroke="var(--track)" stroke-dasharray="${A} ${L}" transform="rotate(135 50 50)"/><circle class="arc" cx="50" cy="50" r="${r}" stroke="${c}" stroke-dasharray="${A*v/100} ${L}" transform="rotate(135 50 50)"/></g>${unit?'':[42,64].map(p=>`<path d="M${at(p,33)}L${at(p,36.5)}" stroke="var(--wire)" stroke-width="1.5"/>`).join('')}<circle cx="${ex}" cy="${ey}" r="5.5" fill="${c}" stroke="var(--pan)" stroke-width="2.5"/><text x="50" y="${unit?59:60}" text-anchor="middle" font-size="${unit?24:29}">${v}${unit}</text></svg>`};
 const pill=(c,t)=>`<span class="pill"><i style="background:${c}"></i>${t}</span>`;
 const hero=(v,c,h,top,tag,unit)=>`<div class="hero">${ring(v,c,unit)}<div>${top?`<span class="mute">${top}</span>`:''}<h2>${h}</h2>${tag?pill(c,tag):''}</div></div>`;
 // 별자리 선 그래프: 칸마다 별 하나, 가장 높은 별과 고른 별에만 숫자를 붙인다
 const chain=(A,cls='')=>{const n=A.length,y=v=>Math.max(4,Math.min(96,(v-8)/86*100)),hi=A.reduce((p,a,i)=>a.v>A[p].v?i:p,0),line=A.map((a,i)=>`${i?'L':'M'}${i*10+5} ${(100-y(a.v)).toFixed(1)}`).join('');
- return `<div class="chain ${cls}" style="--n:${n}"><svg viewBox="0 0 ${n*10} 100" preserveAspectRatio="none" aria-hidden="true"><path d="${line}L${n*10-5} 100L5 100Z" fill="#f3eee2" opacity=".06"/><path d="${line}" fill="none" stroke="#8b9198" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>${A.map((a,i)=>`<button type="button" ${a.attr} aria-pressed="${!!a.on}" aria-label="${a.say} ${a.v}점"${i===hi?' class="hi"':''}><span>${a.top}</span><i><u style="bottom:${y(a.v)}%;background:${zoneOf(a.v).c}"></u><em style="bottom:${y(a.v)}%">${a.v}</em></i><b>${a.bot}</b></button>`).join('')}</div>`};
+ return `<div class="chain ${cls}" style="--n:${n}"><svg viewBox="0 0 ${n*10} 100" preserveAspectRatio="none" aria-hidden="true"><path d="${line}L${n*10-5} 100L5 100Z" fill="var(--ink)" opacity=".06"/><path d="${line}" fill="none" stroke="var(--wire)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>${A.map((a,i)=>`<button type="button" ${a.attr} aria-pressed="${!!a.on}" aria-label="${a.say} ${a.v}점"${i===hi?' class="hi"':''}><span>${a.top}</span><i><u style="bottom:${y(a.v)}%;background:${zoneOf(a.v).c}"></u><em style="bottom:${y(a.v)}%">${a.v}</em></i><b>${a.bot}</b></button>`).join('')}</div>`};
 const key=`<div class="key">${[['near','순풍'],['mid','잔잔함'],['far','맞바람']].map(([z,t])=>`<span><i style="background:${X.ZONE[z].c}"></i>${t}</span>`).join('')}</div>`;
 // 다섯 힘 오각형: 서로 낳아 주는 순서대로 놓는다
 const penta=()=>{const m=Math.max(.4,Math.ceil(Math.max(...C.el)*10)/10),pt=(i,q)=>{const a=(-90+i*72)*Math.PI/180;return [150+q*Math.cos(a),128+q*Math.sin(a)]},P=q=>[0,1,2,3,4].map(i=>pt(i,q).map(n=>n.toFixed(1)).join(' ')).join('L'),R=88;
- return `<svg class="penta" viewBox="0 0 300 246" role="img" aria-label="${C.el.map((v,i)=>`${X.EL[i].n} ${Math.round(v*100)}%`).join(', ')}"><g fill="none" stroke="#363b40">${[1,.5].map(k=>`<path d="M${P(R*k)}Z"/>`).join('')}${[0,1,2,3,4].map(i=>`<path d="M150 128L${pt(i,R).join(' ')}"/>`).join('')}</g><path d="M${[0,1,2,3,4].map(i=>pt(i,Math.max(.02,C.el[i]/m)*R).map(n=>n.toFixed(1)).join(' ')).join('L')}Z" fill="#f3eee2" fill-opacity=".1" stroke="#f3eee2" stroke-width="2" stroke-linejoin="round"/>${C.el.map((v,i)=>{const [x,y]=pt(i,Math.max(.02,v/m)*R),[a,b]=pt(i,R+22);return `<circle cx="${x}" cy="${y}" r="6" fill="${X.EL[i].c}" stroke="#191c1f" stroke-width="2"/><text x="${a}" y="${b+5}" text-anchor="middle">${X.EL[i].n}</text>`}).join('')}<text class="sm" x="154" y="${128-R+14}">${Math.round(m*100)}%</text></svg>`};
+ return `<svg class="penta" viewBox="0 0 300 246" role="img" aria-label="${C.el.map((v,i)=>`${X.EL[i].n} ${Math.round(v*100)}%`).join(', ')}"><g fill="none" stroke="var(--track)">${[1,.5].map(k=>`<path d="M${P(R*k)}Z"/>`).join('')}${[0,1,2,3,4].map(i=>`<path d="M150 128L${pt(i,R).join(' ')}"/>`).join('')}</g><path d="M${[0,1,2,3,4].map(i=>pt(i,Math.max(.02,C.el[i]/m)*R).map(n=>n.toFixed(1)).join(' ')).join('L')}Z" fill="var(--ink)" fill-opacity=".1" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>${C.el.map((v,i)=>{const [x,y]=pt(i,Math.max(.02,v/m)*R),[a,b]=pt(i,R+22);return `<circle cx="${x}" cy="${y}" r="6" fill="${X.EL[i].c}" stroke="var(--pan)" stroke-width="2"/><text x="${a}" y="${b+5}" text-anchor="middle">${X.EL[i].n}</text>`}).join('')}<text class="sm" x="154" y="${128-R+14}">${Math.round(m*100)}%</text></svg>`};
 const linked=id=>{const s=new Set();G.links.forEach(l=>{if(l.a===id)s.add(l.b);if(l.b===id)s.add(l.a)});s.delete('me');return s.size?`<h3>이어진 것들</h3><div class="chips">${[...s].slice(0,12).map(chip).join('')}</div>`:''};
 const fixes=R=>[...new Set(R.filter(r=>r.v<0&&X.FIX[r.k]).map(r=>X.FIX[r.k]))].slice(0,2);
 
@@ -164,7 +168,7 @@ me(){const ks=['hour','day','month','year'],cell=(k,j)=>{if(!C.P[k])return '<div
  <h3>타고난 별</h3>${st.length?st.map(s=>row('x-'+s,X.STAR[s].n,`${X.STAR[s].k} · ${C.stars[s].map(k=>X.POS[k].n+' 자리').join(', ')}`)).join(''):'<p class="mute">두드러진 별이 없어요. 튀는 기운 없이 고른 사주라는 뜻이에요.</p>'}${C.nearTerm?'<p class="note small">태어난 때가 절기가 바뀌는 경계에 가까워요. 출생 기록의 시각이 조금만 달라도 달의 글자가 바뀔 수 있어요.</p>':''}
  <h3 id="j5">어린 시절과 바탕</h3><p><b>${X.BR[P.year[1]].a}띠로 태어난 바탕.</b> ${F.ZOD[P.year[1]]} ${F.ROOT[tb('year')]}</p>
  ${P.hour?`<h3>나이 들수록</h3><p><b>태어난 시간의 분위기.</b> ${F.HOUR[P.hour[1]]}</p><p>${F.LATE[tb('hour')]}</p>`:''}
- <p class="line">${F.MOTTO[C.me][pl]}</p><button type="button" class="plain" data-me>${ic('edit')}내 정보 고치기</button> <button type="button" class="plain" data-vault>${ic('down')}백업</button>${foot}`},
+ <p class="line">${F.MOTTO[C.me][pl]}</p><button type="button" class="plain" data-prof>내 프로필</button>${foot}`},
 time(){return `<h2>해마다의 흐름</h2>${jump([['yv',year===thisYear?'올해':year+'년'],['j6','앞으로 10년'],...(C.luck?[['j7','큰 흐름']]:[])])}<p class="mute">그래프를 손가락으로 밀어 보세요. 작은 점은 한 해, 선은 앞뒤 해를 이은 흐름이에요.</p>${flow(168)}${key}<div id="yv">${yearView()}</div>
  <h3 id="j6">앞으로 10년</h3>${(()=>{const a=[...Array(10)].map((_,i)=>S.yearFlow(C,thisYear+i)).sort((p,q)=>q.score-p.score),b=(f,t)=>`<button type="button" class="row" data-yr="${f.yr}"><span class="dot" style="color:${zoneOf(f.score).c}"><b>${f.yr}</b></span><span>${yearText(f).h}<em>${t[f.tg]}</em></span><strong>${f.score}</strong></button>`;return `${chain([...Array(10)].map((_,i)=>{const f=S.yearFlow(C,thisYear+i);return {v:f.score,top:i?'':'올해',bot:String(f.yr).slice(2),attr:`data-yr="${f.yr}"`,on:f.yr===year,say:f.yr+'년'}}),'ten')}`+a.slice(0,3).map(f=>b(f,W.UP)).join('')+a.slice(-2).map(f=>b(f,W.DOWN)).join('')})()}
  ${C.luck?`<h3 id="j7">10년마다 바뀌는 큰 흐름</h3>${(()=>{const q=[[0,29],[30,54],[55,85]].map(([a,b])=>{let v=0;for(let i=a;i<=b;i++)v+=S.yearFlow(C,C.solar.y+i).score;return v/(b-a+1)}),hi=Math.max(...q),g=W.SHAPE[hi-Math.min(...q)<4?3:q.indexOf(hi)];return `<p><b>${g[0]}</b> ${g[1]}</p>`})()}${C.luck.map((l,i)=>row('l'+i,`${l.age}세부터 · ${l.from}–${l.to}`,X.TG[S.tenGod(C.me,l.s)].yr.replace(/해$/,'시기'))).join('')}`:''}`}
@@ -192,15 +196,15 @@ function yearView(){const f=S.yearFlow(C,year),col=zoneOf(f.score).c,Q=yearText(
 const FX=18,flow=h=>`<div class="flow"><svg id="flow" data-h="${h}" style="height:${h}px" aria-hidden="true"></svg><input type="range" id="yr" min="${C.solar.y}" max="${C.solar.y+90}" value="${year}" aria-label="연도"></div>`;
 function drawFlow(){const v=$('flow');if(!v)return;const w=v.clientWidth,h=+v.dataset.h,bt=h-24,y0=C.solar.y,n=91,x=i=>FX+i/(n-1)*(w-2*FX),p=[...Array(n)].map((_,i)=>S.yearFlow(C,y0+i).score);
  const sm=p.map((_,i)=>{let s=0,k=0;for(let j=-2;j<=2;j++)if(p[i+j]!=null){const q=3-Math.abs(j);s+=p[i+j]*q;k+=q}return s/k}),Y=s=>bt-4-(Math.max(4,Math.min(98,s))-4)/94*(bt-24),line=sm.map((s,i)=>`${i?'L':'M'}${x(i).toFixed(1)} ${Y(s).toFixed(1)}`).join(''),ci=year-y0,ti=thisYear-y0,cx=x(ci),px=Math.max(24,Math.min(w-24,cx)),cur=(C.luck||[]).find(l=>year>=l.from&&year<l.from+10),X2=l=>x(Math.min(n-1,l.from-y0+10)),near=(a,b)=>Math.abs(a-b)<46;
- const stops=[[0,'#93cbb4'],[.33,'#93cbb4'],[.42,'#cfc9bb'],[.52,'#cfc9bb'],[.62,'#e8836c'],[1,'#e8836c']].map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join('');
+ const stops=[[0,'var(--near)'],[.33,'var(--near)'],[.42,'var(--mid)'],[.52,'var(--mid)'],[.62,'var(--far)'],[1,'var(--far)']].map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join('');
  v.innerHTML=`<defs><linearGradient id="fg" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${Y(100)}" y2="${Y(0)}">${stops}</linearGradient></defs>
- ${cur?`<rect x="${x(cur.from-y0)}" y="4" width="${Math.max(0,X2(cur)-x(cur.from-y0))}" height="${bt-4}" rx="6" fill="#f3eee2" opacity=".07"/>`:''}
- <g stroke="#30363b"><path d="M${FX} ${Y(64)}H${w-FX}M${FX} ${Y(42)}H${w-FX}"/><path d="M${FX} ${bt}H${w-FX}" stroke="#4a5157"/></g>
- <path d="${line}L${x(n-1)} ${bt}L${x(0)} ${bt}Z" fill="#f3eee2" opacity=".05"/>${p.map((s,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${Y(s).toFixed(1)}" r="1.3" fill="#8b9198"/>`).join('')}<path d="${line}" fill="none" stroke="url(#fg)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+ ${cur?`<rect x="${x(cur.from-y0)}" y="4" width="${Math.max(0,X2(cur)-x(cur.from-y0))}" height="${bt-4}" rx="6" fill="var(--ink)" opacity=".07"/>`:''}
+ <g stroke="var(--track)"><path d="M${FX} ${Y(64)}H${w-FX}M${FX} ${Y(42)}H${w-FX}"/><path d="M${FX} ${bt}H${w-FX}" stroke="var(--wire)"/></g>
+ <path d="${line}L${x(n-1)} ${bt}L${x(0)} ${bt}Z" fill="var(--ink)" opacity=".05"/>${p.map((s,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${Y(s).toFixed(1)}" r="1.3" fill="var(--wire)"/>`).join('')}<path d="${line}" fill="none" stroke="url(#fg)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
  ${[10,30,50,70,90].filter(a=>!near(x(a),px)).map(a=>`<text x="${x(a)}" y="${h-7}" text-anchor="middle">${a}세</text>`).join('')}
- ${ti>=0&&ti<n&&ti!==ci?`<circle cx="${x(ti)}" cy="${Y(p[ti])}" r="4" fill="#191c1f" stroke="#b3aea1" stroke-width="2"/>${near(x(ti),cx)?'':`<text x="${x(ti)}" y="11" text-anchor="middle">올해</text>`}`:''}
- <path d="M${cx} 4V${bt}" stroke="#f3eee2"/><circle cx="${cx}" cy="${Y(p[ci])}" r="6.5" fill="${zoneOf(p[ci]).c}" stroke="#191c1f" stroke-width="2.5"/>
- <rect x="${px-24}" y="${h-23}" width="48" height="23" rx="11.5" fill="#f3eee2"/><text class="on" x="${px}" y="${h-7}" text-anchor="middle">${year}</text>`}
+ ${ti>=0&&ti<n&&ti!==ci?`<circle cx="${x(ti)}" cy="${Y(p[ti])}" r="4" fill="var(--pan)" stroke="var(--wire)" stroke-width="2"/>${near(x(ti),cx)?'':`<text x="${x(ti)}" y="11" text-anchor="middle">올해</text>`}`:''}
+ <path d="M${cx} 4V${bt}" stroke="var(--ink)"/><circle cx="${cx}" cy="${Y(p[ci])}" r="6.5" fill="${zoneOf(p[ci]).c}" stroke="var(--pan)" stroke-width="2.5"/>
+ <rect x="${px-24}" y="${h-23}" width="48" height="23" rx="11.5" fill="var(--ink)"/><text class="on" x="${px}" y="${h-7}" text-anchor="middle">${year}</text>`}
 
 /* ---------- 노드 상세 ---------- */
 function detail(id){const n=nd(id);if(!n)return '';const k=n.kind;
@@ -262,8 +266,6 @@ function typeList(kind){const L=near(kind),li=(z,h,a)=>a.length?`<div class="${z
  if(kind==='sit')return `${top('이럴 때 떠올릴 유형','하고 싶은 일에 따라 어울리는 사람이 달라져요.')}<div class="sits">${sitPicks().map(({s,a,b})=>`<button type="button" data-type="${a.id}"><em>${s.n}</em><b>${short(a)}</b><span>${s.t[a.tg]}</span></button><button type="button" class="also" data-type="${b.id}">띠로는 <b>${b.label}</b></button>`).join('')}</div>`;
  return `${top('나와 맞는 유형',`${kind==='stem'?'기질은 그 사람이 태어난 날로 정해져요. 말투와 행동으로도 짐작할 수 있어요.':'띠는 태어난 해로 정해지는 큰 분위기예요.'} 점수는 나를 기준으로 유형끼리 견준 값이에요.`)}
  <div class="who">${li('near','가까이할 사람',L.filter(t=>t.zone==='near'))}${li('far','거리를 둘 사람',L.filter(t=>t.zone==='far').reverse())}</div>${li('who one','편하게 지내기 좋은 사람',L.filter(t=>t.zone==='mid'))}`}
-// 첫 화면 단추에 오늘의 짝을 보여 준다
-const matchLabel=()=>{$('matcht').textContent=C&&types.length?'오늘의 짝 '+pals(day(0)).br.label:'맞는 유형'};
 // 궁합 글감 고르기: 사람을 올린 차례대로 꺼내서, 같은 갈래라도 내 사람들끼리는 다른 글이 가게 한다
 const Y=window.Pairs;let pairKey='',pairMemo={};
 function pairOf(p){if(pairKey!==peopleKey){pairKey=peopleKey;pairMemo={};const used={},el5=[0,1,2,3,4];
@@ -315,12 +317,14 @@ function show(){if(stage==='seed')return;const on=!!sel||(lens!=='all'&&!quiet);
  document.querySelectorAll('#tabs button').forEach((b,i)=>{b.setAttribute('aria-current',b.dataset.l===lens);if(b.dataset.l===lens)$('tabs').style.setProperty('--i',i)});
  $('add').hidden=on||lens!=='all';$('read').hidden=on||lens==='all';$('readt').textContent={today:'운세 읽기',me:'내 풀이 읽기',time:'흐름 읽기'}[lens]||'';$('hint').hidden=on||lens!=='all'||store.people.length>0;$('find').hidden=store.people.length<4;
  insets();rest()}
-const rest=()=>scene?.pause(B.classList.contains('full')||$('types').open);
-function insets(){if(!scene)return;const H=innerHeight,p=$('panel');
+const rest=()=>scene?.pause(B.classList.contains('full')||$('types').open||$('profile').open&&small());
+const PW=428; // 넓은 화면에서 오른쪽 패널의 너비 (style.css 의 --pw)
+function insets(){if(!scene)return;const p=$('panel');
+ if(B.classList.contains('picking'))return scene.insets(innerWidth<innerHeight?{l:0,r:0,t:70,b:70}:{l:0,r:0,t:innerHeight*.24,b:innerHeight*.16});
  if(B.classList.contains('away'))return scene.insets({l:0,r:0,t:0,b:0});
- if(stage==='seed')return scene.insets(small()?{l:0,r:0,t:96,b:p.offsetHeight}:{l:0,r:412,t:90,b:120});
- const open=B.classList.contains('open');
- scene.insets(small()?{l:0,r:0,t:60,b:open&&!full?p.offsetHeight+102:$('hint').hidden?150:180}:{l:0,r:open?412:0,t:50,b:open?112:$('hint').hidden?176:215})}
+ if(stage==='seed')return scene.insets(small()?{l:0,r:0,t:104,b:p.offsetHeight-8}:{l:0,r:PW,t:110,b:60});
+ const open=B.classList.contains('open'),d=$('hint').hidden?0:34;
+ scene.insets(small()?{l:0,r:0,t:58,b:open&&!full?p.offsetHeight+$('tabs').offsetHeight:$('tabs').offsetHeight+84+d}:{l:0,r:open?PW:0,t:64,b:open?30:112+d})}
 function goLens(l){lens=l;sel=null;full=false;quiet=false;push();scene?.lens(l);show()}
 function go(id){if(stage==='seed'||busyIntro)return;if(id==='year')return goLens('time');if(id?.startsWith('d-'))return setDay(+id.slice(2));if(id==='me'&&lens==='me')return goLens('me');if(id?.startsWith('bud-'))id=id.slice(4);
  sel=id&&nd(id)?id:null;full=false;quiet=!sel;if(sel&&!nd(sel).lens.includes(lens)){lens=nd(sel).lens[0]||'all';push();scene?.lens(lens)}
@@ -329,33 +333,51 @@ const setDay=i=>{dayOff=i;if(lens!=='today'||sel){const f=full;goLens('today');f
 // 닫기: 고른 보기는 그대로 두고 설명만 치워 별을 보여 준다
 const close=()=>go(null);
 let raf=0;const setYear=y=>{year=y;mon=null;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{push();drawFlow();if($('yv'))$('yv').innerHTML=yearView();if($('yc'))$('yc').innerHTML=yearCard();if($('yr'))$('yr').value=year})};
+/* ---------- 우주 스타일: 밤(자개)과 낮(백자) ---------- */
+const SKY={night:['자개 밤하늘','어두운 화면'],day:['백자 낮하늘','밝은 화면']},H=document.documentElement;
+// 화면 글과 상자의 색을 바꾼다. 3D는 scene.paint 가 맡는다
+function dressUp(k){H.dataset.sky=k;document.querySelector('meta[name=theme-color]').content=k==='day'?'#eef2f3':'#0a0c0f';badge()}
+const badge=()=>{if(scene&&C&&stage==='full')$('profi').src=orb(C.me,'me',144)};
+const setSky=k=>{store.sky=k;save();const p=scene?.paint(k==='day'?1:0,true);dressUp(k);return p};
+// 처음 한 번, 화면을 반으로 갈라 두 우주를 나란히 보여 주고 고르게 한다
+async function chooseSky(){const P=$('pick');B.classList.add('away','picking');insets();P.hidden=false;await scene.halve(true);P.classList.add('on');P.querySelector('button').focus({preventScroll:true});
+ const k=await new Promise(done=>{P.onclick=e=>{const b=e.target.closest('button');if(b)done(b.dataset.sky)};P.onpointerover=e=>{const b=e.target.closest('button');if(b&&e.pointerType==='mouse')scene.lean(b.dataset.sky==='day'?.42:.58)}});
+ P.onclick=P.onpointerover=null;P.classList.remove('on');await setSky(k);P.hidden=true;B.classList.remove('picking')}
+const splitAt=(at,tall)=>{const P=$('pick');P.style.setProperty('--at',(at*100).toFixed(2)+'%');P.classList.toggle('tall',tall)};
 const say=(a,b)=>{$('caption').innerHTML=esc(a)+(b?`<small>${esc(b)}</small>`:'');$('caption').classList.toggle('on',!!a)};
 const pause=s=>new Promise(r=>setTimeout(r,s*1000));
 async function open(fast){
- store.input=C.input;save();calcTypes();stage='full';lens='all';sel=null;full=false;$('form').hidden=true;V.hidden=false;B.classList.remove('seed');
+ store.input=C.input;save();calcTypes();lens='all';sel=null;full=false;$('form').hidden=true;V.hidden=false;B.classList.remove('seed','open','full');$('panel').scrollTop=0;
+ if(scene&&!store.sky){busyIntro=true;push();await chooseSky();fast=false}
+ stage='full';
  if(scene&&!fast){busyIntro=true;B.classList.add('away');insets();push();let done=false;const cut=()=>{done=true;scene.skip()};addEventListener('pointerdown',cut,{once:true});addEventListener('keydown',cut,{once:true});
-  const r=scene.reveal();await pause(.5);if(!done)say(headline(C),X.STEM[C.me].t);await r;$('caption').classList.remove('on');removeEventListener('pointerdown',cut);removeEventListener('keydown',cut);B.classList.remove('away');busyIntro=false}
+  const r=scene.reveal(),o=C.solar;await pause(.6);if(!done)say(headline(C),`${o.y}년 ${o.m}월 ${o.d}일의 하늘 아래에서 태어났어요`);await r;$('caption').classList.remove('on');removeEventListener('pointerdown',cut);removeEventListener('keydown',cut);B.classList.remove('away');busyIntro=false}
  else{push();scene?.instant()}
- show()}
+ badge();show()}
 function live(){const i=readForm(),c=i.error?i:S.build(i);if(c.error){if(C&&!blank){blank=true;$('live').textContent='';push()}return c}C=c;blank=false;year=Math.min(Math.max(year,C.solar.y),C.solar.y+90);$('live').textContent=headline(c);push();return c}
 $('form').addEventListener('input',()=>{$('err').textContent='';live()});
 $('form').addEventListener('submit',e=>{e.preventDefault();const c=live(),er=c.error||(!radio('sex')&&'성별을 골라 주세요. 10년 흐름을 계산할 때만 써요.');if(er){$('err').textContent=er;return}document.activeElement?.blur();open()});
-// 내 정보 고치기: 입력 화면으로 돌아간다
-function reseed(){stage='seed';lens='all';sel=null;full=false;fillForm(store.input);$('sgo').textContent='저장하기';$('form').hidden=false;V.hidden=true;B.classList.remove('open','full');B.classList.add('seed');$('body').scrollTop=0;live();rest();scene?.seed();scene?.lens('all');insets()}
+// 입력 화면으로 돌아간다. 내 정보를 고칠 때는 그만둘 수 있고, 탈퇴한 뒤에는 빈 칸으로 시작한다
+function reseed(){const has=!!store.input;stage='seed';lens='all';sel=null;full=false;if(has)fillForm(store.input);else{$('form').reset();$('city').selectedIndex=0;$('err').textContent=''}
+ $('fh').textContent=has?'내 정보 고치기':'언제 태어나셨나요?';$('sgo').textContent=has?'저장하기':'내 별 띄우기';$('cancel').hidden=!has;$('haveb').hidden=$('fnote').hidden=has;$('form').hidden=false;V.hidden=true;B.classList.remove('open','full');B.classList.add('seed');$('body').scrollTop=0;
+ live();rest();scene?.lens('all');scene?.seed();insets()}
+$('cancel').onclick=()=>{fillForm(store.input);live();open(true)};
 $('tabs').onclick=e=>{const l=e.target.closest('button')?.dataset.l;if(l)goLens(l)};
 $('close').onclick=close;$('read').onclick=()=>{quiet=false;show()};
 // 자정을 넘겨 다시 열면 오늘을 새로 고친다
-let stamp=new Date().toDateString();document.addEventListener('visibilitychange',()=>{const t=new Date().toDateString();if(!document.hidden&&t!==stamp){stamp=t;dayOff=0;matchLabel();if(stage==='full'){push();if(lens==='today'&&!sel)show()}}});
+let stamp=new Date().toDateString();document.addEventListener('visibilitychange',()=>{const t=new Date().toDateString();if(!document.hidden&&t!==stamp){stamp=t;dayOff=0;if(stage==='full'){push();if(lens==='today'&&!sel)show()}}});
 V.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if('go' in d)go(d.go||null);else if('full' in d){full=true;show()}else if(d.jump){const t=$(d.jump);if(t)$('body').scrollTo({top:$('body').scrollTop+t.getBoundingClientRect().top-$('body').getBoundingClientRect().top-(innerWidth>820?16:64),behavior:'smooth'})}else if(d.mo){mon=+d.mo;$('yv').innerHTML=yearView()}else if(d.day)setDay(+d.day);
  else if(d.yr){if(lens!=='time'||sel)goLens('time');setYear(+d.yr);$('body').scrollTop=0}
  else if(d.edit)openAdder(store.people.find(p=>String(p.pid)===d.edit));
- else if('me' in d)reseed();else if('vault' in d)openVault('out');else if(d.del){const was=store.people,p=was.find(p=>String(p.pid)===d.del);store.people=was.filter(q=>q!==p);save();sel=null;push();goLens('all');toast(`${p.name} 별을 내렸어요.`,()=>{store.people=[...store.people,p];save();push();show()})}});
+ else if('prof' in d)openProfile();else if(d.del)drop(d.del,()=>{sel=null;goLens('all')})});
+// 지도에서 내리기. 되돌릴 수 있다
+function drop(pid,after){const was=store.people,p=was.find(p=>String(p.pid)===pid);if(!p)return;store.people=was.filter(q=>q!==p);save();push();after();toast(`${p.name} 별을 내렸어요.`,()=>{store.people=[...store.people,p];save();push();$('profile').open?profile():show()})}
 V.addEventListener('input',e=>{if(e.target.id==='yr')setYear(+e.target.value)});
 // 흐름 그래프는 어디를 잡고 밀어도 해가 바뀐다
 {const pick=(el,e)=>{const r=el.getBoundingClientRect();setYear(C.solar.y+Math.round(Math.max(0,Math.min(1,(e.clientX-r.left-FX)/(r.width-2*FX)))*90))};let on=null;
 V.addEventListener('pointerdown',e=>{on=e.target.closest('.flow');if(on){on.setPointerCapture?.(e.pointerId);pick(on,e)}});V.addEventListener('pointermove',e=>{if(on)pick(on,e)});for(const k of ['pointerup','pointercancel'])V.addEventListener(k,()=>on=null)}
-let toastT=0;function toast(t,undo,label='되돌리기'){const el=$('toast');el.firstElementChild.textContent=t;el.lastElementChild.textContent=label;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,6000);el.lastElementChild.onclick=()=>{el.hidden=true;undo()}}
+let toastT=0;function toast(t,undo,label='되돌리기'){const el=$('toast');([...document.querySelectorAll('dialog[open]')].at(-1)||B).append(el);el.firstElementChild.textContent=t;el.lastElementChild.textContent=label;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,6000);el.lastElementChild.onclick=()=>{el.hidden=true;undo()}}
 /* 사람 추가와 고치기 */
 $('pk').innerHTML=KIN.map(k=>`<option>${k}</option>`).join('');typing($('pb'),fmtDate);typing($('pt'),fmtTime);
 function openAdder(p){editing=p||null;const n=v=>String(v).padStart(2,'0');$('at').textContent=p?'정보 고치기':'누구를 추가할까요?';$('pgo').textContent=p?'저장하기':'추가하기';$('pe').textContent='';
@@ -366,7 +388,7 @@ $('pf').addEventListener('submit',e=>{e.preventDefault();
  const er=!name?'이름이나 별명을 넣어 주세요.':!d?'생년월일을 여덟 자리로 넣어 주세요. 예: 19930821':!t?'시각은 네 자리로 넣거나 비워 두세요.':!editing&&store.people.length>=60?'예순 명까지 추가할 수 있어요.':'';
  if(er){$('pe').textContent=er;return}
  const p={pid:editing?.pid||Date.now().toString(36),name,kin:$('pk').value,cal:$('pc').value,...d,...t},c=S.build(personInput(p));if(c.error){$('pe').textContent=c.error;return}
- store.people=editing?store.people.map(q=>q.pid===editing.pid?p:q):[...store.people,p];save();for(const i of ['pn','pb','pt'])$(i).value='';$('adder').close();push();go('p'+p.pid);fonts(name);
+ store.people=editing?store.people.map(q=>q.pid===editing.pid?p:q):[...store.people,p];save();for(const i of ['pn','pb','pt'])$(i).value='';$('adder').close();push();if($('profile').open)profile();else go('p'+p.pid);fonts(name);
  // 백업하지 않은 사람이 셋 이상 늘면 한 번만 알려 준다
  if(!editing&&!store.bk?.told&&store.people.length-(store.bk?.n||0)>=3){store.bk={...store.bk,told:1};save();toast(store.bk.n?'새로 더한 사람들도 백업해 둘까요?':'사람들을 백업해 둘까요?',()=>openVault('out'),'백업하기')}});
 /* 백업: 내 정보와 사람들을 글자 한 덩어리로 바꾼다. 서버를 거치지 않고, 풀이와 점수는 불러온 뒤 다시 계산한다 */
@@ -388,7 +410,7 @@ function openVault(v){const first=!store.input;$('vk').hidden=first;$('vt').text
  if(v==='out'){const n=store.people.length,t=new Date();$('vn').textContent=`${n?`내 정보와 ${n}명을`:'내 정보를'} 코드로 담았어요. 복사해서 메모장이나 나에게 보내는 메시지에 붙여 두세요.${store.bk?.t?` 마지막 백업은 ${store.bk.t}이에요.`:''}`;$('vc').value=`별사이 백업 ${t.getFullYear()}.${P2(t.getMonth()+1)}.${P2(t.getDate())}${n?` (${n}명)`:''}\n${packAll()}`;$('vcopy').textContent='코드 복사하기'}
  else $('vh').textContent=first?'복사해 둔 글을 통째로 붙여 넣으면 내 별과 사람들이 돌아와요.':'복사해 둔 글을 통째로 붙여 넣어 주세요. 지금 있는 사람들은 그대로 두고, 없는 사람만 더해요.';
  if(!vault.open)vault.showModal()}
-const backedUp=()=>{const t=new Date();store.bk={n:store.people.length,t:`${t.getMonth()+1}월 ${t.getDate()}일`};save();$('vm').textContent='';$('vcopy').textContent='복사했어요'};
+const backedUp=()=>{const t=new Date();if($('profile').open)setTimeout(profile);store.bk={n:store.people.length,t:`${t.getMonth()+1}월 ${t.getDate()}일`};save();$('vm').textContent='';$('vcopy').textContent='복사했어요'};
 $('haveb').onclick=()=>openVault('in');$('vk').onclick=e=>{const v=e.target.closest('button')?.dataset.v;if(v)openVault(v)};
 $('vc').onfocus=()=>$('vc').select();$('vc').addEventListener('copy',()=>setTimeout(backedUp));
 $('vcopy').onclick=async()=>{try{await navigator.clipboard.writeText($('vc').value);return backedUp()}catch{}
@@ -397,8 +419,26 @@ $('vin').addEventListener('submit',async e=>{e.preventDefault();const o=unpack($
  const was=store.people,have=new Set(was.map(same)),add=o.people.filter(p=>!have.has(same(p))&&have.add(same(p))).slice(0,60-was.length).map((p,i)=>({pid:Date.now().toString(36)+'b'+i,...p}));
  const first=!store.input;store.people=[...was,...add];$('vp').value='';vault.close();fonts(add.map(p=>p.name).join(''));
  if(first){store.input=o.input;store.bk={n:add.length};fillForm(o.input);live();return open()}
- save();push();goLens('all');
- if(add.length)toast(`${add.length}명을 불러왔어요.`,()=>{const ids=new Set(add.map(p=>p.pid));store.people=store.people.filter(p=>!ids.has(p.pid));save();sel=null;push();goLens('all')});else toast('이미 모두 있는 사람들이에요.',()=>{},'확인')});
+ save();push();if($('profile').open)profile();else goLens('all');
+ if(add.length)toast(`${add.length}명을 불러왔어요.`,()=>{const ids=new Set(add.map(p=>p.pid));store.people=store.people.filter(p=>!ids.has(p.pid));save();sel=null;push();$('profile').open?profile():goLens('all')});else toast('이미 모두 있는 사람들이에요.',()=>{},'확인')});
+/* 내 프로필: 내 정보, 우주 스타일, 내 사람들, 보관, 탈퇴 */
+const pf=$('pfb');let pfAll=false,pfBye=false;
+const calName={solar:'양력',lunar:'음력',leap:'음력 윤달'},clock=o=>o.unknown||o.h==null?'시각 모름':`${o.h<12?'오전':'오후'} ${o.h%12||12}시${o.mi?` ${o.mi}분`:''}`,face=(c,id)=>scene?`<img class="orb" src="${orb(c.me,id,id==='me'?216:96)}" alt="">`:`<span class="dot" style="color:var(--e${S.S_EL(c.me)})"><b>${X.STEM[c.me].w}</b></span>`;
+function profile(){const i=store.input,P=people(),L=pfAll?P:P.slice(0,5),now=store.sky||'night',n=P.length;
+ pf.innerHTML=`<div class="mecard">${face(C,'me')}<div><h2>${headline(C)}</h2><p>${i.y}년 ${i.m}월 ${i.d}일 ${calName[i.cal]}<br>${clock(i)} · ${CITY[i.city??0][0].split(' (')[0]} · ${i.sex==='m'?'남':'여'}</p></div></div><button type="button" class="plain wide2" data-p="edit">${ic('edit')}내 정보 고치기</button>
+ <h3>우주 스타일</h3><div class="skies">${Object.entries(SKY).map(([k,[a,b]])=>`<button type="button" data-tone="${k}" aria-pressed="${k===now}"><i class="${k}"></i><b>${a}</b><span>${b}</span></button>`).join('')}</div>
+ <h3>내 사람들${n?` <em>${n}명</em>`:''}</h3>${n?`<ul class="folk">${L.map(p=>{const o=store.people.find(q=>q.pid===p.pid);return `<li><button type="button" class="to" data-to="${p.id}">${face(p.c,p.id)}<span>${esc(p.name)}<em>${esc(p.kin)} · ${o.y}.${o.m}.${o.d} ${calName[o.cal]}</em></span></button><button type="button" class="sm" data-ed="${esc(p.pid)}" aria-label="${esc(p.name)} 정보 고치기">고치기</button><button type="button" class="sm" data-rm="${esc(p.pid)}" aria-label="${esc(p.name)} 지도에서 내리기">내리기</button></li>`}).join('')}</ul>${n>L.length?`<button type="button" class="plain wide2" data-p="all">나머지 ${n-L.length}명 보기</button>`:''}`:'<p class="mute">아직 더한 사람이 없어요.</p>'}<button type="button" class="plain wide2" data-p="add">${ic('plus')}사람 추가하기</button>
+ <h3>보관</h3><p class="mute">별사이는 회원가입이 없어요. 내 정보와 사람들은 이 기기의 브라우저에만 저장되고, 다른 곳으로 보내지 않아요. 휴대폰을 바꾸거나 방문 기록을 지우기 전에 백업해 두세요.</p>
+ <button type="button" class="line-btn" data-p="out"><span>백업하기</span><em>${store.bk?.t?`마지막 ${store.bk.t}`:'아직 안 했어요'}</em>${ic('go')}</button><button type="button" class="line-btn" data-p="in"><span>백업 불러오기</span>${ic('go')}</button>
+ ${pfBye?`<div class="bye" role="alertdialog" aria-labelledby="byeh"><h3 id="byeh">정말 탈퇴할까요?</h3><p>내 정보${n?`와 ${n}명의 별이`:'가'} 이 기기에서 모두 지워져요. 지운 뒤에는 되돌릴 수 없고, 백업해 둔 코드가 있을 때만 다시 불러올 수 있어요.</p><div><button type="button" class="plain" data-p="out">먼저 백업하기</button><button type="button" class="plain" data-p="stay">그만두기</button><button type="button" class="danger" data-p="leave">모두 지우고 탈퇴하기</button></div></div>`:`<button type="button" class="line-btn quiet" data-p="bye"><span>탈퇴하기</span>${ic('go')}</button>`}`}
+function openProfile(){pfAll=pfBye=false;profile();$('profile').scrollTop=0;if(!$('profile').open)$('profile').showModal();rest()}
+function leave(){try{localStorage.removeItem(KEY)}catch{}store={people:[]};dayOff=0;year=thisYear;mon=null;$('profile').close();for(const i of ['pn','pb','pt','vp'])$(i).value='';dressUp('night');scene?.paint(0);reseed();toast('모두 지웠어요.',()=>{},'확인')}
+$('prof').onclick=openProfile;$('profile').addEventListener('close',rest);
+pf.addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d)return;const k=d.p,D=$('profile');
+ if(d.tone){if(d.tone!==(store.sky||'night')){setSky(d.tone);profile();pf.querySelector(`[data-tone=${d.tone}]`).focus()}}
+ else if(d.to){D.close();go(d.to)}else if(d.ed)openAdder(store.people.find(p=>String(p.pid)===d.ed));else if(d.rm)drop(d.rm,()=>{if(sel==='p'+d.rm)sel=null;profile();show()});
+ else if(k==='edit'){D.close();reseed()}else if(k==='add')openAdder();else if(k==='all'){pfAll=true;profile()}else if(k==='out'||k==='in')openVault(k);
+ else if(k==='bye'||k==='stay'){pfBye=k==='bye';profile();if(pfBye)pf.querySelector('.bye').scrollIntoView({block:'end'})}else if(k==='leave')leave()});
 /* 맞는 유형 창 */
 let kind='day',typeDay=0;const tv=$('tv'),typesHome=()=>{tv.innerHTML=typeList(kind);$('types').scrollTop=0};
 $('match').onclick=()=>{kind='day';typeDay=0;typesHome();$('types').showModal();rest()};
@@ -417,13 +457,14 @@ const fonts=t=>document.fonts.load('700 60px "Byeolsai Serif"',t).then(()=>scene
 const FIELDS=['birth','time','city','night','cal-s','cal-l','cal-y','sex-f','sex-m','pn','pk','pb','pt','pc'];
 const val=e=>/checkbox|radio/.test(e.type)?e.checked:e.value;
 async function start(d){
+ dressUp(store.sky==='day'?'day':'night');
  if(store.input)fillForm(store.input);
  const put=()=>d?.f?.forEach(([i,v])=>{const e=$(i);if(e)typeof v==='boolean'?e.checked=v:e.value=v});put();C=S.build({y:1995,m:5,d:17,h:14,mi:30,cal:'solar',sex:'f',lon:127});live();
  if(d?.year)year=Math.min(Math.max(d.year,C.solar.y),C.solar.y+90);dayOff=d?.dayOff||0;
- const boot=async()=>{scene=await window.createScene($('sky'),$('labels'),{pick:go});push();insets();
+ const boot=async()=>{scene=await window.createScene($('sky'),$('labels'),{pick:go,split:splitAt},TINT);scene.paint(store.sky==='day'?1:0);push();insets();
   const han=[...X.STEM,...X.BR].map(x=>x.h).join('');document.fonts.load('900 100px "Byeolsai Hanja"',han).then(()=>scene.glyphReset()).catch(()=>{});
   fonts([...X.STEM.map(x=>x.w),...X.BR.map(x=>x.a),...X.EL.map(x=>x.n),...Object.values(X.STAR).map(x=>x.w),...store.people.map(p=>p.name),'세0123456789'].join(''))};
- try{await boot()}catch(e){console.error(e);$('labels').innerHTML='<p style="position:absolute;left:28px;top:190px;max-width:20em">이 기기에서는 3D 지도를 그릴 수 없어요. 풀이는 옆 패널에서 그대로 볼 수 있어요.</p>'}
+ try{await boot()}catch(e){console.error(e);$('labels').innerHTML='<p style="position:absolute;left:28px;top:190px;max-width:20em">이 기기에서는 3D 지도를 그릴 수 없어요. 풀이는 그대로 읽을 수 있어요.</p>'}
  window.scene=scene;if(d?.stage==='full'||!d?.stage&&store.input&&!blank){await open(true);if(VIEWS[d?.lens])goLens(d.lens);if(d?.sel)go(d.sel);put()}}
 window.claude?.hot?.snapshot?.(()=>({stage,lens,sel,year,dayOff,f:FIELDS.map($).filter(Boolean).map(e=>[e.id,val(e)])}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

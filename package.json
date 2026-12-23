@@ -6,7 +6,7 @@
   "scripts": {
     "start": "python3 -m http.server 8000",
     "test": "node tests/text.cjs && node tests/engine.cjs",
-    "walk": "node tests/walk.cjs m form && node tests/walk.cjs m vault && node tests/walk.cjs d look"
+    "walk": "node tests/walk.cjs m form && node tests/walk.cjs m vault && node tests/walk.cjs m prof && node tests/walk.cjs d look"
   },
   "devDependencies": {
     "korean-lunar-calendar": "^0.4.0",

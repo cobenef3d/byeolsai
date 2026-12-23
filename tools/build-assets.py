@@ -7,7 +7,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 from concurrent.futures import ProcessPoolExecutor
 src,three=sys.argv[1:3];root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-text=''.join(open(f,encoding='utf8').read() for f in glob.glob(root+'/*.*'))
+text=''.join(open(f,encoding='utf8').read() for f in glob.glob(root+'/*.*') if f.endswith(('.js','.html','.css','.md')) and not f.endswith('sky.js'))
 hanja={c for c in text if '\u4e00'<=c<='\u9fff'}
 core={c for c in text if ord(c)>31}-hanja|{chr(i) for i in range(32,127)}
 ks=set()
@@ -50,7 +50,7 @@ if __name__=='__main__':
     for t,n in (('ibmplexsanskr','Byeolsai Sans, from IBM Plex Sans KR'),('hahmlet','Byeolsai Serif, from Hahmlet'),('notoserifkr','Byeolsai Hanja, from Noto Serif KR')): lic+=f'==== {n} ====\n'+open(f'{src}/OFL-{t}.txt',encoding='utf8').read()+'\n\n'
     open(root+'/fonts/LICENSE.txt','w',encoding='utf8').write(lic)
     # three.js: 쓰는 파일과 그 파일이 부르는 파일만
-    todo=['build/three.module.min.js']+['examples/jsm/postprocessing/%s.js'%n for n in ('EffectComposer','RenderPass','UnrealBloomPass')];seen=set()
+    todo=['build/three.module.min.js'];seen=set()
     while todo:
         p=todo.pop()
         if p in seen: continue
