@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>별사이</title>
-<meta name="claude:search" content="별사이. 생년월일시를 넣으면 사주(만세력, 사주팔자) 여덟 글자가 3D 별자리로 펼쳐지는 웹 앱. 나를 가운데 둔 빈 궤도에 아는 사람을 추가하면 궁합에 따라 가까운 별과 먼 별로 떠오르고, 옵시디언 그래프 뷰처럼 눌러서 이유를 읽는다. 오늘의 운세(일진), 잘 맞는 띠와 기질, 타고난 성향, 해마다의 흐름도 쉬운 말로 본다. 배경은 태어난 순간의 실제 밤하늘이고, 옻칠에 자개를 박은 듯한 어두운 우주와 백자에 푸른 그림을 그린 듯한 밝은 우주 가운데 고른다. 내 프로필에서 정보와 사람을 고치고 백업하거나 탈퇴할 수 있다.">
-<meta name="description" content="생일을 넣으면 내 별이 떠요. 아는 사람을 더하면 누가 가까운 별이고 누가 먼 별인지 보여요.">
-<meta property="og:title" content="별사이"><meta property="og:description" content="생일을 넣으면 내 별이 떠요. 아는 사람을 더하면 누가 가까운 별이고 누가 먼 별인지 보여요."><meta property="og:type" content="website">
+<title>별사이 - 사주 궁합으로 그리는 나의 관계 지도</title>
+<meta name="claude:search" content="별사이 - 사주 궁합으로 그리는 나의 관계 지도. 생년월일시를 넣으면 사주(만세력, 사주팔자) 여덟 글자가 3D 별자리로 펼쳐지는 웹 앱. 나를 가운데 둔 빈 궤도에 아는 사람을 추가하면 궁합에 따라 가까운 별과 먼 별로 떠오르고, 옵시디언 그래프 뷰처럼 눌러서 이유를 읽는다. 오늘의 운세(일진), 잘 맞는 띠와 기질, 타고난 성향, 해마다의 흐름도 쉬운 말로 본다. 배경은 태어난 순간의 실제 밤하늘이고, 옻칠에 자개를 박은 듯한 어두운 우주와 백자에 푸른 그림을 그린 듯한 밝은 우주 가운데 고른다. 내 프로필에서 정보와 사람을 고치고 백업하거나 탈퇴할 수 있다.">
+<meta name="description" content="나를 이해하고, 내 곁의 사람을 알아가세요. 오늘의 궁합부터 변화하는 인연의 흐름까지.">
+<meta name="application-name" content="별사이"><meta name="apple-mobile-web-app-title" content="별사이">
+<meta property="og:site_name" content="별사이"><meta property="og:title" content="별사이 - 사주 궁합으로 그리는 나의 관계 지도"><meta property="og:description" content="나를 이해하고, 내 곁의 사람을 알아가세요. 오늘의 궁합부터 변화하는 인연의 흐름까지."><meta property="og:type" content="website">
 <meta name="theme-color" content="#0a0c0f"><link rel="icon" href="icon-64.png" type="image/png"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
@@ -14,7 +15,7 @@
 <div id="labels" aria-hidden="true"></div>
 <header id="top">
   <h1><img src="icon-mark.webp" width="192" height="192" alt="">별사이</h1>
-  <p id="lead">생일을 넣으면 내 별이 떠요. 아는 사람을 더하면 누가 가까운 별이고 누가 먼 별인지 보여요.</p>
+  <p id="lead">나를 이해하고, 내 곁의 사람을 알아가세요.<br>오늘의 궁합부터 변화하는 인연의 흐름까지.</p>
   <div id="tools"><button id="find" type="button" aria-label="별 찾기" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5"/><path d="M13 13l4 4"/></svg></button><button id="match" type="button">오늘의 짝</button><button id="prof" type="button" aria-label="내 프로필"><img id="profi" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%237d858b'/%3E%3C/svg%3E"></button></div>
 </header>
 <div id="kins" role="group" aria-label="관계로 골라 보기" hidden></div>
