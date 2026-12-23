@@ -8,9 +8,11 @@ const KEY='saju-stars-v1';let store={};try{store=JSON.parse(localStorage.getItem
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({input:store.input,people:store.people,bk:store.bk,sky:store.sky,dpr:store.dpr}))}catch{}};
 store.people=Array.isArray(store.people)?store.people:[];
 const thisYear=new Date().getFullYear(),KIN=['연인','친구','가족','동료','상사','그 밖'];
+// 저장은 KIN 의 말 그대로 하고, 화면에 이름표로 보일 때만 kinName 을 쓴다
+const kinName=k=>k==='연인'?'연인(이성)':k;
 // 3D 별과 선의 색. [밤, 낮]. 화면 글의 색은 style.css 의 같은 이름 변수가 맡는다
 const TINT={ink:['#eceeea','#17264f'],near:['#7fd0b4','#1f7f68'],mid:['#c3c8c8','#66708a'],far:['#f08a6e','#c8452b'],deco:['#c4d3cf','#3c5fae'],e0:['#6fc493','#2a7d4f'],e1:['#f08a6e','#c8452b'],e2:['#d9b877','#946a12'],e3:['#cdd4de','#5f6b80'],e4:['#86b0f0','#2a5cc0']};
-let C=null,scene=null,stage='seed',lens='all',sel=null,year=thisYear,G=null,types=[],dayOff=0,mon=null,blank=true;
+let C=null,scene=null,stage='seed',lens='all',sel=null,year=thisYear,G=null,types=[],dayOff=0,mon=null,blank=true,group='';
 
 /* ---------- 입력 읽기 ---------- */
 const digits=s=>s.replace(/\D/g,'');
@@ -44,14 +46,20 @@ const tail=w=>{const c=w.charCodeAt(w.length-1)-44032;return c>=0&&c<11172&&c%28
 let peopleKey='',peopleMemo=[],spotMemo=null;
 const personInput=p=>({y:p.y,m:p.m,d:p.d,h:p.h??12,mi:p.mi??0,unknown:p.h==null,cal:p.cal,lon:127});
 const people=()=>{const key=JSON.stringify([C.P,C.fav,store.people]);if(key!==peopleKey){peopleKey=key;spotMemo=null;peopleMemo=store.people.map(p=>{const c=S.build(personInput(p));return c.error?null:{...p,c,...S.withPerson(C,c),id:'p'+p.pid}}).filter(Boolean)}return peopleMemo};
-function placePeople(){const P=people();if(spotMemo)return spotMemo;
+// 지도에 놓을 사람들. 관계를 골랐으면 그 사람들끼리만 자리를 잡는다
+const shown=()=>people().filter(p=>!group||p.kin===group);
+function placePeople(){const P=shown();if(spotMemo?.group===group)return spotMemo;
  const size=Math.max(1.5,3.7-P.length*.04),gap=size*5.2,pts=[...P.map((t,i)=>({t,size,r:radius(t.score),a:2.6+i*2.39996})),...[21.5,32.6,43].map(r=>({r,a:Math.PI/2,fix:1}))];
  for(let n=0;n<160;n++)for(const p of pts){if(p.fix)continue;let f=0;for(const q of pts)if(p!==q){const da=Math.atan2(Math.sin(p.a-q.a),Math.cos(p.a-q.a)),d=Math.hypot(p.r-q.r,(p.r+q.r)/2*da);if(d<gap)f+=(da>=0?1:-1)*(gap-d)/p.r*.18}p.a+=f}
+ // 서로의 자리는 그대로 두고 통째로 돌려서, 먼 사람이 좁은 화면의 옆으로 잘리지 않는 각도를 고른다
+ const men=pts.filter(p=>!p.fix),names=pts.filter(p=>p.fix),cost=o=>men.reduce((s,p)=>{const x=Math.max(0,Math.abs(Math.cos(p.a+o)*p.r)+size-39);let v=x*x*4;for(const q of names){const da=Math.atan2(Math.sin(p.a+o-q.a),Math.cos(p.a+o-q.a)),d=Math.hypot(p.r-q.r,(p.r+q.r)/2*da),g=size+4;if(d<g)v+=(g-d)**2}return s+v},0);
+ let turn=0,low=cost(0);for(let i=1;i<48;i++){const o=i/48*TAU,v=cost(o);if(v<low-1){low=v;turn=o}}for(const p of men)p.a+=turn;
  // 사람들끼리는 뚜렷한 사이만, 한 사람에 세 줄까지 잇는다
  const all=[],deg={};for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const s=(S.withPerson(P[i].c,P[j].c).score+S.withPerson(P[j].c,P[i].c).score)/2;if(s>=64||s<42)all.push([P[i].id,P[j].id,s])}
  const ties=all.sort((a,b)=>Math.abs(b[2]-53)-Math.abs(a[2]-53)).filter(([a,b])=>(deg[a]||0)<3&&(deg[b]||0)<3&&(deg[a]=(deg[a]||0)+1,deg[b]=(deg[b]||0)+1));
- return spotMemo={spots:pts.filter(p=>!p.fix),ties}}
+ return spotMemo={group,spots:pts.filter(p=>!p.fix),ties}}
 function buildGraph(){
+ if(group&&!store.people.some(p=>p.kin===group))group='';
  const N=[],L=[],c=C,el=i=>X.EL[i],seed=stage==='seed',link=(a,b,kind,tint,o,w,bend,sig)=>L.push({a,b,kind,tint,o,w,bend,sig});
  // 나와 여덟 글자
  const E=S.S_EL(c.me),plain=!seed&&lens!=='me',mine=headline(c);
@@ -70,8 +78,10 @@ function buildGraph(){
   c.stars[s].forEach(k=>link('x-'+s,`c-${k}-1`,'plain','deco',.3,1,.12))});
  // 내 사람들: 반지름은 점수, 각도는 서로 겹치지 않게. 해를 바꿀 때마다 다시 계산하지 않도록 기억해 둔다
  const {spots,ties}=placePeople();
- spots.forEach(({t,r,a,size})=>{
-  N.push({id:t.id,kind:'person',word:[...t.name].slice(0,3).join(''),label:t.name,sub:`${t.kin} · ${t.score}`,tint:t.zone,zone:t.zone,look:t.c.me,size:size*(.9+hash(t.id+'s')*.2),home:[Math.cos(a)*r,size+1.1+hash(t.id+'h')*2.2,Math.sin(a)*r],pr:120,lens:['all']});
+ // 고르지 않은 관계의 사람들은 목록에 남기되 어느 보기에서도 보이지 않게 한다(lens 가 비어 있음)
+ const rest=people().filter(p=>group&&p.kin!==group).map((t,i)=>({t,r:radius(t.score),a:2.6+i*2.39996,size:2,out:1}));
+ [...spots,...rest].forEach(({t,r,a,size,out})=>{
+  N.push({id:t.id,kind:'person',word:[...t.name].slice(0,3).join(''),label:t.name,sub:`${kinName(t.kin)} · ${t.score}`,tint:t.zone,zone:t.zone,look:t.c.me,size:size*(.9+hash(t.id+'s')*.2),home:[Math.cos(a)*r,size+1.1+hash(t.id+'h')*2.2,Math.sin(a)*r],pr:120,lens:out?[]:['all'],out});
   link(t.id,'me',t.zone==='far'?'bad':t.zone==='near'?'good':'plain',t.zone,{near:.92,mid:.7,far:.8}[t.zone],1.5,.1,1)});
  ties.forEach(([a,b,s])=>link(a,b,s>=64?'good':'bad',s>=64?'near':'far',.3,1,.18));
  // 오늘부터 이레: 앞쪽으로 둥글게 늘어선 일곱 별
@@ -292,7 +302,7 @@ function personDetail(id){const n=nd(id);
  {const p=people().find(p=>p.id===id),g=X.TG[p.tg],s=X.STEM[p.c.me];
   const c=p.c,nm=esc(p.name),q=pairOf(p),br=X.BR[c.P.day[1]],best=p.reasons.find(r=>r.v>0),worst=p.reasons.find(r=>r.v<0),plain=r=>reason(r,p.name).match(/<div><?(.*?)<em>/)[1].replace(/ · .*/,''),N=J(nm,'은','는'),
    f1=S.yearFlow(C,thisYear),f2=S.yearFlow(c,thisYear),st=Object.keys(q.star),days=meetDays(p,!q.casual);
-  return `${hero(p.score,X.ZONE[p.zone].c,nm,esc(p.kin),X.ZONE[p.zone].long,'',art(c),headline(c))}<p>${q.sum}</p><p>${best?`두 사람에게 가장 힘이 되는 점은 <b>‘${plain(best)}’</b>`:''}${best&&worst?'이고, ':best?'이에요.':''}${worst?`${best?'':'두 사람이 '}가장 살펴야 할 점은 <b>‘${plain(worst)}’</b>이에요.`:''}</p>
+  return `${hero(p.score,X.ZONE[p.zone].c,nm,esc(kinName(p.kin)),X.ZONE[p.zone].long,'',art(c),headline(c))}<p>${q.sum}</p><p>${best?`두 사람에게 가장 힘이 되는 점은 <b>‘${plain(best)}’</b>`:''}${best&&worst?'이고, ':best?'이에요.':''}${worst?`${best?'':'두 사람이 '}가장 살펴야 할 점은 <b>‘${plain(worst)}’</b>이에요.`:''}</p>
   <h3>${N} 어떤 사람인가요</h3><p><b>${s.t}.</b> ${q.self}</p><p>${q.mood}</p><p>${X.BR[c.P.month[1]].season}</p><p><b>가까워지면 ${br.t}</b>${tail(br.t)?'이에요':'예요'}. ${br.d}</p>
   ${st.length?`<h3>${J(nm,'이','가')} 지닌 별</h3>${st.map(k=>`<p><b>${Y.STAR[k][0]}.</b> ${q.star[k]}</p>`).join('')}`:''}
   <h3>첫인상</h3><p>${q.first}</p><h3>나에게는 어떤 사람인가요</h3><p><b>${g.who}.</b> ${q.tg}</p><h3>${J(nm,'이','가')} 보는 나</h3><p>${q.back}</p>
@@ -321,17 +331,24 @@ function show(){if(stage==='seed')return;const on=!!sel||(lens!=='all'&&!quiet);
  if(on){V.innerHTML=isCard?card():sel?detail(sel):VIEWS[lens]();$('body').scrollTop=0;drawFlow()}
  document.querySelectorAll('#tabs button').forEach((b,i)=>{b.setAttribute('aria-current',b.dataset.l===lens);if(b.dataset.l===lens)$('tabs').style.setProperty('--i',i)});
  $('add').hidden=on||lens!=='all';$('read').hidden=on||lens==='all';$('readt').textContent={today:'운세 읽기',me:'내 풀이 읽기',time:'흐름 읽기'}[lens]||'';$('hint').hidden=on||lens!=='all'||store.people.length>0;$('find').hidden=store.people.length<4;
- insets();rest()}
+ kinRow(on);insets();rest()}
+// 관계로 골라 보기: 관계가 두 가지 이상일 때만, 지도를 볼 때만 보인다
+function kinRow(on){const el=$('kins'),ks=KIN.filter(k=>store.people.some(p=>p.kin===k)),key=ks.join();el.hidden=on||lens!=='all'||ks.length<2;
+ if(el.dataset.k!==key){el.dataset.k=key;el.innerHTML=['',...ks].map(k=>`<button type="button" data-kin="${k}">${k?kinName(k):'모두'}</button>`).join('')}
+ el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kin===group))}
+$('kins').onclick=e=>{const b=e.target.closest('button');if(!b)return;group=b.dataset.kin;push();show();b.scrollIntoView({inline:'nearest',block:'nearest'})};
 const rest=()=>scene?.pause(B.classList.contains('full')||$('types').open||$('profile').open&&small());
 const PW=428; // 넓은 화면에서 오른쪽 패널의 너비 (style.css 의 --pw)
 function insets(){if(!scene)return;const p=$('panel');
  if(B.classList.contains('picking'))return scene.insets(innerWidth<innerHeight?{l:0,r:0,t:70,b:70}:{l:0,r:0,t:innerHeight*.24,b:innerHeight*.16});
  if(B.classList.contains('away'))return scene.insets({l:0,r:0,t:0,b:0});
  if(stage==='seed')return scene.insets(small()?{l:0,r:0,t:104,b:p.offsetHeight-8}:{l:0,r:PW,t:110,b:60});
- const open=B.classList.contains('open'),d=$('hint').hidden?0:34;
- scene.insets(small()?{l:0,r:0,t:58,b:open&&!full?p.offsetHeight+$('tabs').offsetHeight:$('tabs').offsetHeight+84+d}:{l:0,r:open?PW:0,t:64,b:open?30:112+d})}
+ const open=B.classList.contains('open'),d=$('hint').hidden?0:34,k=$('kins').hidden?0:40;
+ scene.insets(small()?{l:0,r:0,t:58+k,b:open&&!full?p.offsetHeight+$('tabs').offsetHeight:$('tabs').offsetHeight+84+d}:{l:0,r:open?PW:0,t:64+k,b:open?30:112+d})}
 function goLens(l){lens=l;sel=null;full=false;quiet=false;push();scene?.lens(l);show()}
 function go(id){if(stage==='seed'||busyIntro)return;if(id==='year')return goLens('time');if(id?.startsWith('d-'))return setDay(+id.slice(2));if(id==='me'&&lens==='me')return goLens('me');if(id?.startsWith('bud-'))id=id.slice(4);
+ // 지금 고른 관계가 아닌 사람을 열면 모두 보기로 돌아간다
+ if(id&&nd(id)?.out){group='';push()}
  sel=id&&nd(id)?id:null;full=false;quiet=!sel;if(sel&&!nd(sel).lens.includes(lens)){lens=nd(sel).lens[0]||'all';push();scene?.lens(lens)}
  scene?.focus(sel);show()}
 const setDay=i=>{dayOff=i;if(lens!=='today'||sel){const f=full;goLens('today');full=f}else{quiet=false;push()}const y=$('body').scrollTop;show();$('body').scrollTop=y};
@@ -384,10 +401,10 @@ V.addEventListener('input',e=>{if(e.target.id==='yr')setYear(+e.target.value)});
 V.addEventListener('pointerdown',e=>{on=e.target.closest('.flow');if(on){on.setPointerCapture?.(e.pointerId);pick(on,e)}});V.addEventListener('pointermove',e=>{if(on)pick(on,e)});for(const k of ['pointerup','pointercancel'])V.addEventListener(k,()=>on=null)}
 let toastT=0;function toast(t,undo,label='되돌리기'){const el=$('toast');([...document.querySelectorAll('dialog[open]')].at(-1)||B).append(el);el.firstElementChild.textContent=t;el.lastElementChild.textContent=label;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,6000);el.lastElementChild.onclick=()=>{el.hidden=true;undo()}}
 /* 사람 추가와 고치기 */
-$('pk').innerHTML=KIN.map(k=>`<option>${k}</option>`).join('');typing($('pb'),fmtDate);typing($('pt'),fmtTime);
+$('pk').innerHTML=KIN.map(k=>`<option value="${k}">${kinName(k)}</option>`).join('');typing($('pb'),fmtDate);typing($('pt'),fmtTime);
 function openAdder(p){editing=p||null;const n=v=>String(v).padStart(2,'0');$('at').textContent=p?'정보 고치기':'누구를 추가할까요?';$('pgo').textContent=p?'저장하기':'추가하기';$('pe').textContent='';
  if(p||!$('pn').value){$('pn').value=p?.name||'';$('pb').value=p?`${p.y}.${n(p.m)}.${n(p.d)}`:'';$('pt').value=p&&p.h!=null?`${n(p.h)}:${n(p.mi)}`:'';if(p)$('pk').value=p.kin;$('pc').value=p?.cal||'solar'}$('adder').showModal()}
-$('add').onclick=()=>openAdder();
+$('add').onclick=()=>{if(group)$('pk').value=group;openAdder()};
 $('pf').addEventListener('submit',e=>{e.preventDefault();
  const name=$('pn').value.trim(),d=readDate($('pb').value),tv=$('pt').value.trim(),t=tv?readTime(tv):{};
  const er=!name?'이름이나 별명을 넣어 주세요.':!d?'생년월일을 여덟 자리로 넣어 주세요. 예: 19930821':!t?'시각은 네 자리로 넣거나 비워 두세요.':!editing&&store.people.length>=60?'예순 명까지 추가할 수 있어요.':'';
@@ -432,7 +449,7 @@ const calName={solar:'양력',lunar:'음력',leap:'음력 윤달'},clock=o=>o.un
 function profile(){const i=store.input,P=people(),L=pfAll?P:P.slice(0,5),now=store.sky||'night',n=P.length;
  pf.innerHTML=`<div class="mecard">${art(C,'wide')}${face(C,'me')}<div><h2>${headline(C)}</h2><p>${i.y}년 ${i.m}월 ${i.d}일 ${calName[i.cal]}<br>${clock(i)} · ${CITY[i.city??0][0].split(' (')[0]} · ${i.sex==='m'?'남':'여'}</p></div></div><button type="button" class="plain wide2" data-p="edit">${ic('edit')}내 정보 고치기</button>
  <h3>우주 스타일</h3><div class="skies">${Object.entries(SKY).map(([k,[a,b]])=>`<button type="button" data-tone="${k}" aria-pressed="${k===now}"><i class="${k}"></i><b>${a}</b><span>${b}</span></button>`).join('')}</div>
- <h3>내 사람들${n?` <em>${n}명</em>`:''}</h3>${n?`<ul class="folk">${L.map(p=>{const o=store.people.find(q=>q.pid===p.pid);return `<li><button type="button" class="to" data-to="${p.id}">${art(p.c,'thumb')}<span>${esc(p.name)} <em class="ttl">${headline(p.c)}</em><em>${esc(p.kin)} · ${o.y}.${o.m}.${o.d} ${calName[o.cal]}</em></span></button><button type="button" class="sm" data-ed="${esc(p.pid)}" aria-label="${esc(p.name)} 정보 고치기">고치기</button><button type="button" class="sm" data-rm="${esc(p.pid)}" aria-label="${esc(p.name)} 지도에서 내리기">내리기</button></li>`}).join('')}</ul>${n>L.length?`<button type="button" class="plain wide2" data-p="all">나머지 ${n-L.length}명 보기</button>`:''}`:'<p class="mute">아직 더한 사람이 없어요.</p>'}<button type="button" class="plain wide2" data-p="add">${ic('plus')}사람 추가하기</button>
+ <h3>내 사람들${n?` <em>${n}명</em>`:''}</h3>${n?`<ul class="folk">${L.map(p=>{const o=store.people.find(q=>q.pid===p.pid);return `<li><button type="button" class="to" data-to="${p.id}">${art(p.c,'thumb')}<span>${esc(p.name)} <em class="ttl">${headline(p.c)}</em><em>${esc(kinName(p.kin))} · ${o.y}.${o.m}.${o.d} ${calName[o.cal]}</em></span></button><button type="button" class="sm" data-ed="${esc(p.pid)}" aria-label="${esc(p.name)} 정보 고치기">고치기</button><button type="button" class="sm" data-rm="${esc(p.pid)}" aria-label="${esc(p.name)} 지도에서 내리기">내리기</button></li>`}).join('')}</ul>${n>L.length?`<button type="button" class="plain wide2" data-p="all">나머지 ${n-L.length}명 보기</button>`:''}`:'<p class="mute">아직 더한 사람이 없어요.</p>'}<button type="button" class="plain wide2" data-p="add">${ic('plus')}사람 추가하기</button>
  <h3 class="vow">“당신의 인연은 당신만의 것입니다.”</h3><p class="mute">소중한 사람들의 생년월일과 관계 정보는 당신의 기기에만 저장됩니다.<br>별사이 운영자도 당신이 누구와의 궁합을 확인했는지 알 수 없습니다.</p>
  <button type="button" class="line-btn" data-p="out"><span>백업하기</span><em>${store.bk?.t?`마지막 ${store.bk.t}`:'아직 안 했어요'}</em>${ic('go')}</button><button type="button" class="line-btn" data-p="in"><span>백업 불러오기</span>${ic('go')}</button>
  ${pfBye?`<div class="bye" role="alertdialog" aria-labelledby="byeh"><h3 id="byeh">정말 탈퇴할까요?</h3><p>내 정보${n?`와 ${n}명의 별이`:'가'} 이 기기에서 모두 지워져요. 지운 뒤에는 되돌릴 수 없고, 백업해 둔 코드가 있을 때만 다시 불러올 수 있어요.</p><div><button type="button" class="plain" data-p="out">먼저 백업하기</button><button type="button" class="plain" data-p="stay">그만두기</button><button type="button" class="danger" data-p="leave">모두 지우고 탈퇴하기</button></div></div>`:`<button type="button" class="line-btn quiet" data-p="bye"><span>탈퇴하기</span>${ic('go')}</button>`}`}

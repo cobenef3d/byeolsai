@@ -127,9 +127,9 @@ const ringMat=(half,cells,style,vis)=>new T.ShaderMaterial({uniforms:{...U,hf:{v
 const seg=LOW?90:200,plateVis={value:0};
 const bezel=new T.Mesh(band(50.1,1.15,.55,seg),ringMat(0,180,1,plateVis));bezel.frustumCulled=false;bezel.renderOrder=-5;scene.add(bezel);
 // 혼천의: 내 별 뒤쪽 절반을 먼저, 앞쪽 절반을 나중에 그려서 별을 정말로 감싸게 한다
-const arms=[[11.7,.44,.10,96,2],[10.5,.10,.38,64,0],[9.35,.09,.30,48,0]].map(([r,w,h,c,s],i)=>{const g=band(r,w,h,LOW?64:160),grp=new T.Group();for(const half of [-1,1]){const m=new T.Mesh(g,ringMat(half,c,s,U.arm));m.frustumCulled=false;m.userData.half=half;grp.add(m)}scene.add(grp);return grp});
+const arms=[[11.6,.25,.06,96,2],[10.4,.06,.21,64,0]].map(([r,w,h,c,s],i)=>{const g=band(r,w,h,LOW?64:160),grp=new T.Group();for(const half of [-1,1]){const m=new T.Mesh(g,ringMat(half,c,s,U.arm));m.frustumCulled=false;m.userData.half=half;grp.add(m)}scene.add(grp);return grp});
 const armSpin={v:1,a:0};let armK=1;
-function turnArms(dt){armSpin.a+=dt*armSpin.v*.16;const a=armSpin.a;arms[0].rotation.set(.10,a*.4,0);arms[1].rotation.set(Math.PI/2,0,a*.9+.5,'YXZ');arms[1].rotation.y=a*.55+.7;arms[2].rotation.set(.41+.25,a*-.8,.35,'YXZ')}
+function turnArms(dt){armSpin.a+=dt*armSpin.v*.16;const a=armSpin.a;arms[0].rotation.set(.10,a*.4,0);arms[1].rotation.set(1.12,a*.5+.6,0,'YXZ')}
 
 /* ---------- 행성 표면 굽기 ---------- */
 // 기질(천간)마다 하나씩, 필요할 때 한 번만 GPU로 그려 정육면체 무늬로 둔다. rgb 색, a 높이
@@ -258,7 +258,7 @@ function setGraph(g){
  const old=new Map(links.list.map(l=>[l.key,l.al]));adj=new Map();
  links.list=g.links.filter(l=>nodes.has(l.a)&&nodes.has(l.b)).slice(0,MAXL).map(l=>{const key=l.a+'>'+l.b+l.kind;for(const [x,y] of [[l.a,l.b],[l.b,l.a]]){if(!adj.has(x))adj.set(x,new Set());adj.get(x).add(y)}return {...l,key,al:old.get(key)??0,seed:hash(key),rgb:TINT[l.tint].map(rgb)}});
  // 지나온 길: 저마다의 궤도를 따라 옅어지는 호
- const P=g.nodes.filter(d=>d.kind==='person'),key=P.map(d=>d.id+d.home.map(v=>v.toFixed(1))).join();if(key!==arcKey){arcKey=key;arcs(P)}
+ const P=g.nodes.filter(d=>d.kind==='person'&&!d.out),key=P.map(d=>d.id+d.home.map(v=>v.toFixed(1))).join();if(key!==arcKey){arcKey=key;arcs(P)}
  if(lens==='time'&&stage==='full'&&!sel)frame()}
 function arcs(P){const L=[],n=18,span=P.length>14?.5:P.length>7?.75:1.1;for(const d of P){const r=Math.hypot(d.home[0],d.home[2]),a=Math.atan2(d.home[2],d.home[0]),k=KINDS.indexOf(d.zone);for(let i=0;i<n;i++){const p=a-i/n*span,q=a-(i+1)/n*span;L.push([Math.cos(p)*r,.01,Math.sin(p)*r,Math.cos(q)*r,.01,Math.sin(q)*r,1.5,.75*(1-i/n)**1.5,.75*(1-(i+1)/n)**1.5,k<0?0:k,0])}}trails.set(L)}
 
