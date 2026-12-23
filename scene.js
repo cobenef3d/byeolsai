@@ -31,7 +31,7 @@ add(new T.PlaneGeometry(2,2,14,14),new T.ShaderMaterial({uniforms:U,depthWrite:f
 /* ---------- 실제 밤하늘: 별, 은하수, 옛 별자리 ---------- */
 const dirOf=(ra,de)=>[Math.cos(de)*Math.cos(ra),Math.cos(de)*Math.sin(ra),Math.sin(de)];
 const bytes=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new DataView(u.buffer)};
-{const D=bytes(window.Sky.stars),n=D.byteLength/6,dust=LOW?3500:8000,p=new Float32Array((n+dust)*3),c=new Float32Array((n+dust)*3),q=new Float32Array((n+dust)*3);
+{const D=bytes(window.Sky.stars),n=D.byteLength/6,dust=LOW?2200:8000,p=new Float32Array((n+dust)*3),c=new Float32Array((n+dust)*3),q=new Float32Array((n+dust)*3);
  for(let i=0;i<n;i++){p.set(dirOf(D.getUint16(i*6,true)/65535*TAU,(D.getUint16(i*6+2,true)/65535*180-90)*RAD),i*3);
   const m=D.getUint8(i*6+4)/30-1.5,b=D.getUint8(i*6+5)/100-.4,t=clamp((b+.2)/1.7,0,1);c.set([lerp(.76,1,Math.min(1,t*1.7)),lerp(.86,.80,t),lerp(1,.62,t)],i*3);q.set([1.45+Math.pow(Math.max(0,5.6-m)/5,1.6)*4.2,clamp(1.15-m*.13,.42,1),rnd()*TAU],i*3)}
  // 은하수는 은하면을 따라 뿌린 가루다. 은하 좌표를 적도 좌표로 돌린다
@@ -62,7 +62,7 @@ function lines(max,order,o={}){const g=new T.InstancedBufferGeometry();g.setAttr
    float al=mix(iP.y,iP.z,c.x)*mul*smoothstep(iQ,iQ+.12,draw*1.12);vC=vec4(mix(cA[k],cB[k],day),al);if(a.w<.6||b.w<.6||al<.003)gl_Position=vec4(2.,2.,2.,1.);}`,
   fragmentShader:`varying vec4 vC;varying float vS,vW;void main(){float k=(1.-smoothstep(vW*.5-.5,vW*.5+.5,abs(vS)))*min(1.,vW);gl_FragColor=vec4(vC.rgb,1.)*vC.a*k;}`}),order);
  return {u,set(L){const n=Math.min(L.length,max);for(let i=0;i<n;i++){const l=L[i];S[0].setXYZ(i,l[0],l[1],l[2]);S[1].setXYZ(i,l[3],l[4],l[5]);S[2].setXYZW(i,l[6]*dpr,l[7],l[8],l[9]);S[3].setX(i,l[10]||0)}g.instanceCount=n;for(const a of S){a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=n>0}}}}
-let dpr=Math.min(devicePixelRatio||1,LOW?1.5:2);
+const DPR=Math.min(devicePixelRatio||1,LOW?1.5:2);let dpr=Math.min(DPR,Math.max(.8,(cb.dpr||DPR)*1.12));
 const skyLines=(()=>{const D=bytes(window.Sky.lines),n=D.byteLength/8,at=o=>dirOf(D.getUint16(o,true)/65535*TAU,(D.getUint16(o+2,true)/65535*180-90)*RAD),L=[];for(let i=0;i<n;i++)L.push([...at(i*8),...at(i*8+4),.9,.26,.26,3,-1]);return {l:lines(n,-16,{sky:1}),L}})();
 // 태어난 순간 머리 위에 있던 하늘이 판 너머로 보이게 돌린다. turn 은 되감는 각도
 const skyAt={lst:4.2,lat:37.5*RAD,turn:0};
@@ -97,7 +97,7 @@ const spokes=lines(28,-7);{const W=[12,9,15,5,5,18,11,26,8,12,10,17,16,9,16,12,1
 function band(r,w,h,n){const P=[],N=[],Q=[],I=[];const face=(a,b,nr,ny,f)=>{const s=P.length/3;for(let i=0;i<=n;i++){const t=i/n*TAU,c=Math.cos(t),d=Math.sin(t);for(const [e,v] of [[a,-1],[b,1]]){P.push(c*e[0],e[1],d*e[0]);N.push(c*nr,ny,d*nr);Q.push(i/n,v,f)}if(i<n){const k=s+i*2;I.push(k,k+1,k+2,k+1,k+3,k+2)}}};
  face([r+w,-h],[r+w,h],1,0,0);face([r-w,h],[r-w,-h],-1,0,0);face([r+w,h],[r-w,h],0,1,1);face([r-w,-h],[r+w,-h],0,-1,1);
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('q',new T.Float32BufferAttribute(Q,3));g.setIndex(I);return g}
-const ringMat=(half,cells,style,vis)=>new T.ShaderMaterial({uniforms:{...U,hf:{value:half},cells:{value:cells},vis},side:T.DoubleSide,transparent:true,defines:{STYLE:style},blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
+const ringMat=(half,cells,style,vis)=>new T.ShaderMaterial({uniforms:{...U,hf:{value:half},cells:{value:cells},vis},transparent:true,depthWrite:false,depthTest:false,defines:{STYLE:style,SOFT:style===1?'.74':'mix(.58,.64,day)'},blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
  vertexShader:`attribute vec3 q;varying vec3 vQ,vN,vV;varying float vD;void main(){vQ=q;vN=normalMatrix*normal;vec4 m=modelViewMatrix*vec4(position,1.);vV=m.xyz;vD=m.z-(viewMatrix*vec4(0.,0.,0.,1.)).z;gl_Position=projectionMatrix*m;}`,
  fragmentShader:`varying vec3 vQ,vN,vV;varying float vD;uniform float day,time,hf,cells,vis,draw;${NACRE}
  float h1(float x){return fract(sin(x*127.1+3.7)*43758.5453);}
@@ -119,15 +119,15 @@ const ringMat=(half,cells,style,vis)=>new T.ShaderMaterial({uniforms:{...U,hf:{v
   vec3 shell=nacre(nv*1.1+h*.13+vQ.x*2.)*(.16+.26*h2+.42*d+1.25*sp),lac=vec3(.050,.056,.066)*(.7+.9*d)+vec3(.5)*pow(max(dot(N,H),0.),40.)*.35;
   vec3 night=mix(lac,shell,m);
   vec3 glaze=vec3(.965,.973,.976)*(.84+.18*d)+vec3(1.)*pow(max(dot(N,H),0.),50.)*.5,cob=mix(vec3(.10,.20,.47),vec3(.20,.34,.66),h*.6)*(.82+.3*d);vec3 dayc=mix(glaze,cob,m*.92);
-  float a=vis;
+  float a=vis*SOFT;
   #if STYLE==1
    a*=smoothstep(vQ.x-.02,vQ.x+.02,draw*1.06);
   #endif
   gl_FragColor=vec4(mix(night,dayc,day),1.)*a;}`});
 const seg=LOW?90:200,plateVis={value:0};
-const bezel=new T.Mesh(band(50.1,1.15,.55,seg),ringMat(0,180,1,plateVis));bezel.material.side=T.FrontSide;bezel.frustumCulled=false;bezel.renderOrder=-5;scene.add(bezel);
+const bezel=new T.Mesh(band(50.1,1.15,.55,seg),ringMat(0,180,1,plateVis));bezel.frustumCulled=false;bezel.renderOrder=-5;scene.add(bezel);
 // 혼천의: 내 별 뒤쪽 절반을 먼저, 앞쪽 절반을 나중에 그려서 별을 정말로 감싸게 한다
-const arms=[[11.7,.62,.13,96,2],[10.5,.13,.52,64,0],[9.35,.12,.40,48,0]].map(([r,w,h,c,s],i)=>{const g=band(r,w,h,LOW?64:160),grp=new T.Group();for(const half of [-1,1]){const m=new T.Mesh(g,ringMat(half,c,s,U.arm));m.frustumCulled=false;m.userData.half=half;grp.add(m)}scene.add(grp);return grp});
+const arms=[[11.7,.44,.10,96,2],[10.5,.10,.38,64,0],[9.35,.09,.30,48,0]].map(([r,w,h,c,s],i)=>{const g=band(r,w,h,LOW?64:160),grp=new T.Group();for(const half of [-1,1]){const m=new T.Mesh(g,ringMat(half,c,s,U.arm));m.frustumCulled=false;m.userData.half=half;grp.add(m)}scene.add(grp);return grp});
 const armSpin={v:1,a:0};let armK=1;
 function turnArms(dt){armSpin.a+=dt*armSpin.v*.16;const a=armSpin.a;arms[0].rotation.set(.10,a*.4,0);arms[1].rotation.set(Math.PI/2,0,a*.9+.5,'YXZ');arms[1].rotation.y=a*.55+.7;arms[2].rotation.set(.41+.25,a*-.8,.35,'YXZ')}
 
@@ -163,8 +163,10 @@ const bakeMat=new T.ShaderMaterial({uniforms:{face:{value:0},kind:{value:0}},dep
   return vec4(c,clamp(h,0.,1.));}
  void main(){vec3 d=face==0?vec3(1.,-p.y,-p.x):face==1?vec3(-1.,-p.y,p.x):face==2?vec3(p.x,1.,p.y):face==3?vec3(p.x,-1.,-p.y):face==4?vec3(p.x,-p.y,1.):vec3(-p.x,-p.y,-1.);gl_FragColor=look(normalize(d));}`});
 const flat=new T.OrthographicCamera(-1,1,1,-1,0,1),bakeScene=new T.Scene();{const m=new T.Mesh(new T.PlaneGeometry(2,2),bakeMat);m.frustumCulled=false;bakeScene.add(m)}
-const skins=[];function skin(k){if(skins[k])return skins[k].texture;const n=LOW?192:320,rt=new T.WebGLCubeRenderTarget(n,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,depthBuffer:false});rt.texture.colorSpace=T.NoColorSpace;
- bakeMat.uniforms.kind.value=k;for(let f=0;f<6;f++){bakeMat.uniforms.face.value=f;gl.setRenderTarget(rt,f);gl.render(bakeScene,flat)}gl.setRenderTarget(null);skins[k]=rt;return rt.texture}
+const skins=[],bakes=[];
+const bakeFace=j=>{bakeMat.uniforms.kind.value=j.k;bakeMat.uniforms.face.value=j.f;const m=j.rt.texture;m.generateMipmaps=j.f===5;gl.setRenderTarget(j.rt,j.f);gl.render(bakeScene,flat);gl.setRenderTarget(null);if(++j.f>5){j.rt.done=true;bakes.splice(bakes.indexOf(j),1)}};
+function skin(k,now){if(skins[k]){if(now&&!skins[k].done){const j=bakes.find(b=>b.k===k);while(!j.rt.done)bakeFace(j)}return skins[k].texture}const n=LOW?192:320,rt=new T.WebGLCubeRenderTarget(n,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,depthBuffer:false});rt.texture.colorSpace=T.NoColorSpace;
+ skins[k]=rt;bakes.push({k,rt,f:0});if(now)skin(k,true);return rt.texture}
 
 /* ---------- 별: 행성과 글자패 ---------- */
 const quad=new T.PlaneGeometry(2,2),nodes=new Map(),texes=new Map();
@@ -180,7 +182,11 @@ const PLANET=`varying vec2 p;uniform samplerCube map;uniform mat3 rot;uniform ve
  void main(){float r=length(p),aa=fwidth(r),body=1.-smoothstep(1.-aa,1.,r);vec3 n=vec3(p,sqrt(max(0.,1.-r*r))),L=normalize(vec3(-.62,.60,.50)),H=normalize(L+vec3(0.,0.,1.));
   vec4 o=vec4(0.);
   if(r<1.02){vec3 d=rot*n;vec4 t=textureCube(map,d);vec3 ax=normalize(cross(vec3(0.,1.,.02),n)),ay=cross(n,ax);float e=.018;
+  #ifdef LOW
+   vec3 N=normalize(n-bump*mix(.090,.064,day)*((textureCube(map,rot*normalize(n+ax*e)).a-t.a)*ax+(textureCube(map,rot*normalize(n+ay*e)).a-t.a)*ay)/e);
+  #else
    vec3 N=normalize(n-bump*mix(.045,.032,day)*((textureCube(map,rot*normalize(n+ax*e)).a-textureCube(map,rot*normalize(n-ax*e)).a)*ax+(textureCube(map,rot*normalize(n+ay*e)).a-textureCube(map,rot*normalize(n-ay*e)).a)*ay)/e);
+  #endif
    float nl=dot(N,L),lit=smoothstep(-.10,.95,nl),fr=pow(1.-n.z,3.),sp=pow(max(dot(N,H),0.),mix(18.,70.,gloss))*gloss;vec3 a=max(hue(t.rgb,vary.x)*vary.y,0.);
    float em=glow>1.5?smoothstep(.34,.0,t.a)*(1.05+.12*sin(time*1.7+d.x*4.)):glow;
    vec3 nc=a*(.030+1.12*lit)+air*fr*smoothstep(-.35,.6,nl)*.55+sp*.8;
@@ -202,7 +208,7 @@ const COIN=`varying vec2 p;uniform sampler2D tex;uniform vec3 colA,colB;uniform 
   float rg=sel*(1.-smoothstep(.0,aa*1.6,abs(r-1.24)-aa*.4));o=o*(1.-rg)+vec4(mark,1.)*rg;gl_FragColor=o*alpha;}`;
 const ID=new T.Matrix4(),qA=new T.Quaternion(),qB=new T.Quaternion(),m4=new T.Matrix4(),m3=new T.Matrix3(),AX=V(.22,.97,.08).normalize();
 function planetMat(look,id){const k=LOOK[look],h=hash(id+'v'),h2=hash(id+'w'),one=id==='me';return new T.ShaderMaterial({...BLEND,uniforms:{day:U.day,time:U.time,size:{value:1},scale:{value:k.ring?2.05:1.75},map:{value:skin(look)},rot:{value:new T.Matrix3()},air:{value:rgb(k.air)},mark:{value:new T.Color()},alpha:{value:0},sel:{value:0},gloss:{value:k.gloss},bump:{value:k.bump},glow:{value:k.glow},vary:{value:new T.Vector2(one?0:(h-.5)*(look===2?.25:.8),one?1:.84+h2*.34)}},
- defines:k.ring?{RINGED:1}:{},vertexShader:VS,fragmentShader:PLANET})}
+ defines:{...(k.ring&&{RINGED:1}),...(LOW&&{LOW:1})},vertexShader:VS,fragmentShader:PLANET})}
 const coinMat=()=>new T.ShaderMaterial({...BLEND,uniforms:{day:U.day,size:{value:1},scale:{value:1.5},tex:{value:null},colA:{value:new T.Color()},colB:{value:new T.Color()},mark:{value:new T.Color()},fill:{value:0},alpha:{value:0},sel:{value:0}},vertexShader:VS,fragmentShader:COIN});
 function makeNode(d){const m=new T.Mesh(quad,d.look!=null?planetMat(d.look,d.id.replace('bud-','')):coinMat());m.frustumCulled=false;scene.add(m);
  const el=document.createElement('div');el.className='lb k-'+d.kind;labelBox.append(el);
@@ -214,17 +220,25 @@ function dress(n,d){n.d=d;const u=n.m.material.uniforms;if(n.look!==d.look){n.m.
  n.el.dataset.z=d.zone||'';n.el.classList.toggle('big',!!d.big)}
 
 /* ---------- 이어진 선 ---------- */
-const MAXL=260,SEG=LOW?16:28,links={list:[],geo:new T.InstancedBufferGeometry()};
+const MAXL=260,SEG=LOW?16:28,links={list:[],geo:new T.InstancedBufferGeometry()},mid=V(0,0,0);
 {const t=[],s=[],ix=[];for(let i=0;i<=SEG;i++){t.push(i/SEG,i/SEG);s.push(-1,1);if(i<SEG){const k=i*2;ix.push(k,k+1,k+2,k+1,k+3,k+2)}}
  const g=links.geo;g.setAttribute('t',new T.Float32BufferAttribute(t,1));g.setAttribute('side',new T.Float32BufferAttribute(s,1));g.setIndex(ix);
  for(const [n,k] of [['iA',3],['iB',3],['iC',3],['iCa',3],['iCb',3],['iP',4]]){const a=new T.InstancedBufferAttribute(new Float32Array(MAXL*k),k);a.setUsage(T.DynamicDrawUsage);g.setAttribute(n,a)}g.instanceCount=0;
- add(g,mat({side:T.DoubleSide,vertexShader:`attribute float t,side;attribute vec3 iA,iB,iC,iCa,iCb;attribute vec4 iP;uniform vec2 res;uniform float day;varying float vT,vS,vL;varying vec3 vC;varying vec4 vP;
+ add(g,mat({side:T.DoubleSide,defines:{PULSE:calm?'0.':'1.'},vertexShader:`attribute float t,side;attribute vec3 iA,iB,iC,iCa,iCb;attribute vec4 iP;uniform vec2 res;uniform float day;varying float vT,vS,vL;varying vec3 vC;varying vec4 vP;
  vec3 bz(float t){float u=1.-t;return u*u*iA+2.*u*t*iC+t*t*iB;}
  void main(){vec4 a=projectionMatrix*viewMatrix*vec4(bz(t),1.),b=projectionMatrix*viewMatrix*vec4(bz(t+.02),1.);
-  vec2 d=normalize((b.xy/b.w-a.xy/a.w)*res+1e-5);vS=side*(iP.x*.5+1.);a.xy+=vec2(-d.y,d.x)*vS*2./res*a.w;gl_Position=a;
+  vec2 d=normalize((b.xy/b.w-a.xy/a.w)*res+1e-5);vS=side*(iP.x*.5+(iP.z>3.5?iP.x*2.6:1.));a.xy+=vec2(-d.y,d.x)*vS*2./res*a.w;gl_Position=a;
   vT=t;vL=distance(iA,iB);vC=mix(iCa,iCb,day);vP=iP;if(a.w<1.||iP.y<.004)gl_Position=vec4(2.,2.,2.,1.);}`,
  fragmentShader:`uniform float time;varying float vT,vS,vL;varying vec3 vC;varying vec4 vP;
+ uniform float day;
+ // 선을 따라 가는 빛: 앞은 또렷하고 뒤로 옅어진다. x 는 머리에서 뒤로 잰 거리
+ float comet(float x){return x<0.?exp(-x*x*1.6):exp(-x*.24);}
  void main(){float k=(1.-smoothstep(vP.x*.5-.5,vP.x*.5+.5,abs(vS)))*min(1.,vP.x),b=.8;
+  if(vP.z>3.5){float z=vP.z-4.,s=vT*vL,far=step(1.5,z),go=(vL+16.)/8.5,c=fract(time/(go*2.)+vP.w)*2.,h=fract(c)*(vL+16.);
+   // 갈 때는 나에게서 그 사람으로, 올 때는 거꾸로. 먼 사람과는 빛이 닿기 전에 사위어 든다
+   float x=c<1.?s-(vL-h):h-s,p=comet(x)*PULSE*mix(1.,smoothstep(.72,.30,h/vL),far);
+   if(far>.5){float f=fract(s*.62),w=fwidth(s*.62);k*=smoothstep(.36-w,.36+w,f)*(1.-smoothstep(1.-w,1.,f));}
+   float w2=vP.x*vP.x,r2=vS*vS,g=(exp(-r2/(w2*.42))+exp(-r2/(w2*2.6))*mix(.42,.30,day))*p,a=min(1.,k*mix(.72,.80,day)+g);vec3 q=mix(vC,mix(vec3(1.),vC*.55,day),.60*clamp(p,0.,1.)*exp(-r2/w2));gl_FragColor=vec4(q,1.)*a*vP.y;return;}
   if(vP.z>1.5&&vP.z<2.5){float f=fract(vT*vL*.7-time*.12),w=fwidth(vT*vL*.7);b=smoothstep(.5-w,.5+w,f)*(1.-smoothstep(1.-w,1.,f));}
   else if(vP.z>.5){float f=fract(vT*max(1.,vL*.05)-time*.16+vP.w);b=.62+.7*pow(f,12.);}
   gl_FragColor=vec4(vC,1.)*k*min(1.,b)*vP.y;}`}),-2)}
@@ -242,9 +256,7 @@ function setGraph(g){
   else if(n.d.label!==d.label&&stage==='seed')n.k=.8;dress(n,d)}
  for(const [id,n] of nodes)if(!seen.has(id)){scene.remove(n.m);n.m.material.dispose();n.el.remove();nodes.delete(id);if(sel===id)sel=null;if(hover===id)hover=null}
  const old=new Map(links.list.map(l=>[l.key,l.al]));adj=new Map();
- links.list=g.links.filter(l=>nodes.has(l.a)&&nodes.has(l.b)).slice(0,MAXL).map(l=>{const key=l.a+'>'+l.b+l.kind;for(const [x,y] of [[l.a,l.b],[l.b,l.a]]){if(!adj.has(x))adj.set(x,new Set());adj.get(x).add(y)}return {...l,key,al:old.get(key)??0,seed:hash(key)}});
- links.geo.instanceCount=links.list.length;
- const G=links.geo.attributes;links.list.forEach((l,i)=>{const [a,b]=TINT[l.tint].map(rgb);G.iCa.setXYZ(i,a.r,a.g,a.b);G.iCb.setXYZ(i,b.r,b.g,b.b)});G.iCa.needsUpdate=G.iCb.needsUpdate=true;
+ links.list=g.links.filter(l=>nodes.has(l.a)&&nodes.has(l.b)).slice(0,MAXL).map(l=>{const key=l.a+'>'+l.b+l.kind;for(const [x,y] of [[l.a,l.b],[l.b,l.a]]){if(!adj.has(x))adj.set(x,new Set());adj.get(x).add(y)}return {...l,key,al:old.get(key)??0,seed:hash(key),rgb:TINT[l.tint].map(rgb)}});
  // 지나온 길: 저마다의 궤도를 따라 옅어지는 호
  const P=g.nodes.filter(d=>d.kind==='person'),key=P.map(d=>d.id+d.home.map(v=>v.toFixed(1))).join();if(key!==arcKey){arcKey=key;arcs(P)}
  if(lens==='time'&&stage==='full'&&!sel)frame()}
@@ -271,7 +283,17 @@ function resize(){W=canvas.clientWidth;H=canvas.clientHeight;gl.setPixelRatio(dp
 
 /* ---------- 밤과 낮 ---------- */
 // split 이 있으면 화면을 둘로 나누어 한쪽은 밤, 한쪽은 낮으로 두 번 그린다. at 은 밤이 차지하는 비율
-let day=0,split=null;const paint=()=>{if(!split){U.day.value=day;gl.setScissorTest(false);gl.render(scene,cam);return}
+// 카메라가 멈추면 하늘·판·테두리(1번 층)는 한 장으로 찍어 두고, 움직이는 별과 선만 그 위에 그린다
+let still=null,stillKey='',same=0;scene.traverse(o=>{if(o.renderOrder<=-4)o.layers.set(1)});cam.layers.enable(1);
+const blit=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:{t:{value:null}},depthTest:false,depthWrite:false,vertexShader:'void main(){gl_Position=vec4(position.xy,1.,1.);}',fragmentShader:'uniform sampler2D t;void main(){gl_FragColor=vec4(texelFetch(t,ivec2(gl_FragCoord.xy),0).rgb,1.);}'}));blit.frustumCulled=false;blit.renderOrder=-30;blit.visible=false;scene.add(blit);
+const viewKey=()=>{const p=cam.position,k=v=>v.toFixed(3);return [k(p.x),k(p.y),k(p.z),k(now.ox),k(now.oy),W,H,dpr,day,k(U.plate.value),k(plateVis.value),k(U.draw.value),k(trails.u.mul.value),arcKey,skyAt.lst,skyAt.turn].join()};
+let day=0,split=null;const paint=()=>{if(!split){U.day.value=day;gl.setScissorTest(false);
+  if(LOW){const k=viewKey();same=k===stillKey?same+1:0;stillKey=k;
+   if(same===3){const w=Math.floor(W*dpr),h=Math.floor(H*dpr);if(!still||still.width!==w||still.height!==h){still?.dispose();still=new T.WebGLRenderTarget(w,h,{depthBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter,generateMipmaps:false});still.texture.colorSpace=T.NoColorSpace}
+    cam.layers.set(1);gl.setRenderTarget(still);gl.render(scene,cam);gl.setRenderTarget(null);cam.layers.enable(0);blit.material.uniforms.t.value=still.texture}
+   if(same>=3){cam.layers.set(0);blit.visible=true;gl.render(scene,cam);blit.visible=false;cam.layers.enable(1);return}}
+  gl.render(scene,cam);return}
+ same=0;
  const w=W*split.at,h=H*split.at,tall=W<H;gl.setScissorTest(true);
  if(split.at>.001){tall?gl.setScissor(0,H-h,W,h):gl.setScissor(0,0,w,H);U.day.value=0;gl.render(scene,cam)}
  if(split.at<.999){tall?gl.setScissor(0,0,W,H-h):gl.setScissor(w,0,W-w,H);U.day.value=1;gl.render(scene,cam)}
@@ -295,53 +317,63 @@ const zoom=k=>{userZoom=clamp(userZoom*k,.35,2.2);want.r=clamp(want.r*k,14,420);
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(clamp(e.deltaY,-80,80)*.0018))},{passive:false});
 
 /* ---------- 매 프레임 ---------- */
-let last=performance.now(),tick=0,slow=.016,running=true,loop=0;
+let last=performance.now(),tick=0,hold=0,slow=.016,running=true,loop=0;
 const settled=()=>Math.abs(now.r-want.r)<want.r*.01&&Math.abs(now.th-want.th)<.06&&Math.abs(now.ph-want.ph)<.01&&Math.abs(now.x-want.x)+Math.abs(now.y-want.y)+Math.abs(now.z-want.z)<.3;
 // 이름표를 놓는 자리: 아래, 오른쪽, 왼쪽, 위
 const SPOT=[[0,1],[1,0],[-1,0],[0,-1]],box=(n,s)=>{const [x,y]=SPOT[s],cx=n.sx+x*(n.lr+7+n.w/2),cy=n.sy+y*(n.lr+4+n.hh/2);return {x0:cx-n.w/2,x1:cx+n.w/2,y0:cy-n.hh/2,y1:cy+n.hh/2}};
+// 거의 다 왔으면 딱 붙인다. 눈에 안 보이는 움직임 때문에 온 화면을 다시 그리지 않게
+const GAP={th:4e-4,ph:4e-4,r:.012,x:.006,y:.006,z:.006},near0=(a,b,t,e)=>Math.abs(b-a)<e?b:lerp(a,b,t);
 function step(t){
  if(!running)return;loop=requestAnimationFrame(step);
- const rest=!ptr.size&&!drag&&!busy&&clock-lastTouch>1.5&&settled();
- if(LOW&&rest&&t-last<30)return;
+ const rest=!ptr.size&&!drag&&!busy&&!bakes.length&&clock-lastTouch>1.5&&settled();
+ // 쉬는 동안은 30장, 움직일 때도 화면이 120번 깜빡이는 기기에서는 60장이면 넉넉하다
+ if(LOW&&t-last<(rest?30:10))return;
  const raw=(t-last)/1000;last=t;const dt=Math.min(raw,.05);clock+=dt;U.time.value=calm?8:clock;tick++;
- if(raw<.25&&clock>1.5&&!(LOW&&rest)&&!frozen){slow=lerp(slow,raw,.05);if(slow>.024&&tick%40===0&&dpr>.8){dpr=Math.max(.8,dpr*.82);slow=.016;resize()}}
- const on=stage==='full',idle=on&&!sel&&clock-lastTouch>5&&!calm&&lens!=='time'&&lens!=='today';if(idle||stage==='seed'&&!calm)want.th+=dt*(on?.03:.10);
- const f=calm?1:1-Math.exp(-dt*fast);for(const k of ['th','ph','r','x','y','z'])now[k]=lerp(now[k],want[k],f);
- now.ox=lerp(now.ox,(ins.r-ins.l)/2,f);now.oy=lerp(now.oy,(ins.b-ins.t)/2,f);
- const all=lens==='all',per=sel&&nodes.get(sel)?.d.kind==='person';U.plate.value=lerp(U.plate.value,on?all?1:.16:0,.06);plateVis.value=lerp(plateVis.value,on&&all?1:0,.07);U.arm.value=lerp(U.arm.value,all&&!(on&&sel&&!per)?1:0,.08);
+ // 처음 한 번, 그림 짜는 법을 뒤에서 엮어 두고(화면이 멈추지 않게) 다 되면 그리기 시작한다
+ if(!ready){if(!warming&&nodes.size){warming=true;gl.compileAsync(bakeScene,flat).then(()=>gl.compileAsync(scene,cam)).catch(()=>{}).then(()=>{ready=true;last=performance.now();hold=tick})}return}
+ if(raw<.25&&clock>1.5&&!(LOW&&rest)&&!frozen){slow=lerp(slow,raw,.08);if(slow>.023&&tick-hold>24&&dpr>.8){dpr=Math.max(.8,dpr*.84);slow=.016;hold=tick;resize();cb.tuned?.(dpr)}}
+ if(bakes.length)bakeFace(bakes[0]);
+ const on=stage==='full',idle=on&&!sel&&!LOW&&clock-lastTouch>5&&!calm&&lens!=='time'&&lens!=='today';if(idle||stage==='seed'&&!calm)want.th+=dt*(on?.03:.10);
+ const f=calm?1:1-Math.exp(-dt*fast);for(const k in GAP)now[k]=near0(now[k],want[k],f,GAP[k]);
+ now.ox=near0(now.ox,(ins.r-ins.l)/2,f,.1);now.oy=near0(now.oy,(ins.b-ins.t)/2,f,.1);
+ const all=lens==='all',per=sel&&nodes.get(sel)?.d.kind==='person';U.plate.value=near0(U.plate.value,on?all?1:.16:0,.06,.003);plateVis.value=near0(plateVis.value,on&&all?1:0,.07,.003);U.arm.value=near0(U.arm.value,all&&!(on&&sel&&!per)?1:0,.08,.003);
  bezel.visible=plateVis.value>.01;armK=lerp(armK,W<600&&on&&all?1.16:1,.12);for(const g of arms){g.visible=U.arm.value>.01;g.scale.setScalar(armK)}if(!calm)turnArms(dt);
  cam.position.set(now.x+now.r*Math.sin(now.ph)*Math.sin(now.th),now.y+now.r*Math.cos(now.ph),now.z+now.r*Math.sin(now.ph)*Math.cos(now.th));cam.lookAt(now.x,now.y,now.z);
  cam.setViewOffset(W,H,now.ox,now.oy,W,H);cam.updateMatrixWorld();
  const act=hover||sel,near=act?adj.get(act):null,Q=[],SH=shadeGeo.attributes;let sn=0;m3.setFromMatrix4(cam.matrixWorld);
  for(const n of nodes.values()){
   const d=n.d,u=n.m.material.uniforms,born=clock>=n.born;n.show=born&&(on?d.lens.includes(lens)||n.id===sel:d.seed)?1:0;
+  // 안 보이는 별은 셈하지 않는다. 다시 나타날 때 제자리에서 시작한다
+  if(!n.show&&n.a<.01){n.a=0;n.m.visible=false;n.off=true;continue}
   if(born&&d.face)n.goal.set(d.home[0]*Math.cos(now.th),d.home[1],-d.home[0]*Math.sin(now.th));else n.goal.copy(born||stage==='seed'?n.home:n.far);
   if(drag?.active&&n!==drag.n&&adj.get(drag.n.id)?.has(n.id)&&!d.core)n.goal.addScaledVector(tmp.copy(drag.n.pos).sub(drag.n.home),.22);
   if(!calm&&!d.core)n.goal.y+=Math.sin(clock*.7+n.seed)*.2;
+  if(n.off){n.off=false;if(born&&n.seen){n.pos.copy(n.goal);n.vel.set(0,0,0)}}n.seen=true;
   if(calm)n.pos.copy(drag?.n===n&&drag.active&&!d.core?n.pos:n.goal);
   else if(!(drag?.active&&drag.n===n&&!d.core)&&dt>0){n.vel.addScaledVector(tmp.copy(n.goal).sub(n.pos),dt*(born?16:2)).multiplyScalar(Math.exp(-dt*5.2));n.pos.addScaledVector(n.vel,dt*2.1)}
   n.m.position.copy(n.pos);
-  const lit=!act||n.id===act||near?.has(n.id)||n.id===sel,ta=n.show*(lit||d.look!=null?1:.25);n.a=lerp(n.a,ta,calm?1:.09);u.alpha.value=n.a;n.m.visible=n.a>.01;
+  const lit=!act||n.id===act||near?.has(n.id)||n.id===sel,ta=n.show*(lit||d.look!=null?1:.25)*(d.look==null||skins[d.look]?.done?1:0);n.a=lerp(n.a,ta,calm?1:.09);u.alpha.value=n.a;n.m.visible=n.a>.01;
   const slim=W<600&&on&&all,pop=(n.id===act&&!d.core?1.12:1)*(d.core&&(on?all:1)?1.25:1)*(slim?d.core?1.16:1.32:1);n.k=lerp(n.k,pop*(n.show?1:.4),calm?1:.12);u.size.value=d.size*n.k;
-  u.sel.value=lerp(u.sel.value,n.id===sel&&!d.core?1:d.ring||0,.15);u.mark.value.set(TINT[d.ring&&n.id!==sel?d.tint:'ink'][day]);
+  u.sel.value=lerp(u.sel.value,n.id===sel&&!d.core?1:d.ring||0,.15);{const c=TINT[d.ring&&n.id!==sel?d.tint:'ink'][day];if(n.mk!==c)u.mark.value.set(n.mk=c)}
   if(u.rot&&n.m.visible){qA.setFromAxisAngle(AX,-(U.time.value*(d.core?.07:.10+.05*Math.sin(n.seed))+n.seed));m4.makeRotationFromQuaternion(qA);u.rot.value.setFromMatrix4(m4).multiply(m3)}
   tmp.copy(n.pos).project(cam);n.sx=(tmp.x+1)/2*W;n.sy=(1-tmp.y)/2*H;n.dep=n.pos.distanceTo(cam.position);n.sr=u.size.value*H/2/Math.tan(22.5*RAD)/n.dep;n.lr=n.sr*(d.core&&U.arm.value>.5?1.92:d.look===9?1.35:u.sel.value>.5?1.3:1.02);n.back=tmp.z>1;n.m.renderOrder=1000-n.dep;
   if(d.core)for(const g of arms)for(const m of g.children)m.renderOrder=n.m.renderOrder+m.userData.half*6;
   if((d.kind==='person'||d.core)&&all&&n.a>.02&&sn<66){const z=Math.max(0,KINDS.indexOf(d.zone)),hgt=Math.max(.5,n.pos.y);SH.iS.setXYZW(sn,n.pos.x,n.pos.z,u.size.value*(d.core?1.7:1+hgt*.03),n.a*(d.core?.9:1));SH.iK.setX(sn,z);sn++;
    if(!d.core)Q.push([n.pos.x,0,n.pos.z,n.pos.x,n.pos.y-u.size.value*.98,n.pos.z,1,.75*n.a,.35*n.a,z,0])}}
  shadeGeo.instanceCount=sn;SH.iS.needsUpdate=SH.iK.needsUpdate=true;pins.u.mul.value=trails.u.mul.value=plateVis.value;if(act&&per)trails.u.mul.value*=.6;pins.set(Q);spokes.u.mul.value=U.plate.value;
- const G=links.geo.attributes,mid=V(0,0,0);
- links.list.forEach((l,i)=>{const a=nodes.get(l.a),b=nodes.get(l.b),hot=act&&(l.a===act||l.b===act);
-  const t=(a.show&&b.show?1:0)*(act?(hot?Math.max(.95,l.o):l.o*.16):l.o)*Math.min(a.a/.9,b.a/.9,1)**(hot?1:.5);l.al=lerp(l.al,t,calm?1:.09);
-  mid.copy(a.pos).add(b.pos).multiplyScalar(.5);const len=a.pos.distanceTo(b.pos);mid.y+=len*(l.bend??.12);
-  G.iA.setXYZ(i,a.pos.x,a.pos.y,a.pos.z);G.iB.setXYZ(i,b.pos.x,b.pos.y,b.pos.z);G.iC.setXYZ(i,mid.x,mid.y,mid.z);
-  G.iP.setXYZW(i,(l.w||.8)*dpr*(hot?1.5:1),l.al,l.kind==='good'||l.kind==='chain'?1:l.kind==='bad'?2:0,l.seed)});
- for(const k of ['iA','iB','iC','iP']){const g=G[k];g.clearUpdateRanges();g.addUpdateRange(0,links.list.length*g.itemSize);g.needsUpdate=links.list.length>0}
+ // 보이는 선만 앞에서부터 채워 그린다
+ const G=links.geo.attributes;let ln=0;
+ for(const l of links.list){const a=nodes.get(l.a),b=nodes.get(l.b),hot=act&&(l.a===act||l.b===act);
+  const t=(a.show&&b.show?1:0)*(act?(hot?Math.max(.95,l.o):l.o*.16):l.o)*Math.min(a.a/.9,b.a/.9,1)**(hot?1:.5);l.al=near0(l.al,t,calm?1:.09,.002);if(l.al<.004)continue;
+  mid.copy(a.pos).add(b.pos).multiplyScalar(.5);mid.y+=a.pos.distanceTo(b.pos)*(l.bend??.12);const [p,q]=l.rgb;
+  G.iA.setXYZ(ln,a.pos.x,a.pos.y,a.pos.z);G.iB.setXYZ(ln,b.pos.x,b.pos.y,b.pos.z);G.iC.setXYZ(ln,mid.x,mid.y,mid.z);G.iCa.setXYZ(ln,p.r,p.g,p.b);G.iCb.setXYZ(ln,q.r,q.g,q.b);
+  G.iP.setXYZW(ln,(l.w||.8)*dpr*(hot?1.4:1),l.al,(l.sig?4:0)+(l.kind==='good'||l.kind==='chain'?1:l.kind==='bad'?2:0),l.seed);ln++}
+ links.geo.instanceCount=ln;for(const k of ['iA','iB','iC','iCa','iCb','iP']){const g=G[k];g.clearUpdateRanges();g.addUpdateRange(0,ln*g.itemSize);g.needsUpdate=ln>0}
  if(tick%5===0)placeLabels(act,near);
  for(const n of nodes.values())if(n.on){const [x,y]=SPOT[n.side],lx=n.sx+x*(n.lr+7+n.w/2),ly=n.sy+y*(n.lr+4+n.hh/2);if(n.lx===undefined||Math.abs(lx-n.lx)>.3||Math.abs(ly-n.ly)>.3){n.lx=lx;n.ly=ly;n.el.style.transform=`translate3d(${lx.toFixed(1)}px,${ly.toFixed(1)}px,0) translate(-50%,-50%)`}}
  for(const r of ringEls){const s=on&&all&&!busy&&!sel&&U.draw.value>.98;r.el.classList.toggle('on',s);if(s){if(tick%20===0||r.off===undefined){const gap=o=>{tmp.set(Math.sin(now.th+o)*r.r,0,Math.cos(now.th+o)*r.r).project(cam);const x=(tmp.x+1)/2*W,y=(1-tmp.y)/2*H;if(x<44||x>W-ins.r-44||y>H-ins.b+20)return -99;let g=20;for(const n of nodes.values())if(n.show&&n.d.kind==='person')g=Math.min(g,Math.max(Math.abs(n.sx-x)-n.lr-36,n.sy-n.lr-12-y,y-n.sy-n.lr-36));return g};let bg=-1e3,bo=0;for(const o of [r.to??0,0,.25,-.25,.5,-.5,.75,-.75,1,-1,1.3,-1.3]){const g=gap(o);if(g>bg+.5){bg=g;bo=o}if(g>=4)break}r.to=bo}r.off=lerp(r.off??r.to,r.to,.12);const a=now.th+r.off;tmp.set(Math.sin(a)*r.r,0,Math.cos(a)*r.r).project(cam);r.x=(tmp.x+1)/2*W;r.y=(1-tmp.y)/2*H;r.el.style.transform=`translate(${r.x.toFixed(1)}px,${r.y.toFixed(1)}px) translate(-50%,-50%)`}r.on=s}
  paint()}
-function placeLabels(act,near){const boxes=[],L=[...nodes.values()];
+function placeLabels(act,near){const boxes=[],L=[];for(const n of nodes.values()){if(!n.off)L.push(n);else if(n.on){n.on=false;n.lx=undefined;n.el.classList.remove('on')}}
  for(const n of L)n.p=(n.id===act?1e4:0)+(n.id===sel?9e3:0)+(near?.has(n.id)?2e3:0)+n.d.pr*10-n.dep*.02;
  L.sort((a,b)=>b.p-a.p);
  for(const r of ringEls)if(r.on)boxes.push({x0:r.x-34,x1:r.x+34,y0:r.y-11,y1:r.y+11,id:''});
@@ -351,15 +383,18 @@ function placeLabels(act,near){const boxes=[],L=[...nodes.values()];
    for(const s of free){const b=box(n,s);if(b.x0<ins.l+4||b.x1>W-ins.r-4||b.y1>H-ins.b+34||b.y0<ins.t-10){if(n.id!==act)continue}if(n.id!==act&&boxes.some(q=>q.id!==n.id&&q.x0<b.x1&&q.x1>b.x0&&q.y0<b.y1&&q.y1>b.y0))continue;ok=true;n.side=s;boxes.push({...b,id:n.id+'L'});break}}
   if(ok!==n.on){n.on=ok;n.lx=undefined;n.el.classList.toggle('on',ok)}}}
 const ringEls=[['가까이',21.5,'near'],['편하게',32.6,'mid'],['거리 두기',43,'far']].map(([t,r,c])=>{const el=document.createElement('div');el.className='rg '+c;el.textContent=t;labelBox.append(el);return {el,r:r+.01}});
-let frozen=false,busy=false;labelBox.dataset.lens='all';turnArms(0);new ResizeObserver(resize).observe(canvas);resize();loop=requestAnimationFrame(step);
+let ready=false,warming=false,frozen=false,busy=false;labelBox.dataset.lens='all';turnArms(0);new ResizeObserver(resize).observe(canvas);resize();loop=requestAnimationFrame(step);
 let skip=false;const tween=(s,fn)=>new Promise(done=>{const t0=performance.now();(function go(){const k=skip||calm?1:Math.min(1,(performance.now()-t0)/s/1000);fn(k);k<1?requestAnimationFrame(go):done()})()});
 // 내 별과 사람들의 작은 초상. 화면과 따로 한 장씩 그려 캔버스로 돌려준다
-const faces=new Map();function portrait(look,id,px=144,d=day){const key=[look,id,px,d].join();if(faces.has(key))return faces.get(key);
- const s=new T.Scene(),m=planetMat(look,id),u=m.uniforms,rt=new T.WebGLRenderTarget(px,px,{samples:0,depthBuffer:false}),o=new T.Mesh(quad,m),keep=U.day.value;m.vertexShader='uniform float scale;varying vec2 p;void main(){p=position.xy*scale;gl_Position=vec4(position.xy,0.,1.);}';u.scale.value=LOOK[look].ring?1.96:1.06;o.frustumCulled=false;s.add(o);u.alpha.value=1;
- qA.setFromAxisAngle(AX,-hash(id)*TAU);u.rot.value.setFromMatrix4(m4.makeRotationFromQuaternion(qA));U.day.value=d;gl.setRenderTarget(rt);gl.setClearColor(0,0);gl.clear();gl.render(s,flat);const b=new Uint8Array(px*px*4);gl.readRenderTargetPixels(rt,0,0,px,px,b);gl.setRenderTarget(null);gl.setClearColor(0x0a0c0f,1);U.day.value=keep;rt.dispose();m.dispose();
- const c=document.createElement('canvas');c.width=c.height=px;const x=c.getContext('2d'),im=x.createImageData(px,px);for(let y=0;y<px;y++)for(let i=0;i<px;i++){const k=(y*px+i)*4,j=((px-1-y)*px+i)*4,a=b[j+3];for(let q=0;q<3;q++)im.data[k+q]=a?Math.min(255,b[j+q]*255/a):0;im.data[k+3]=a}x.putImageData(im,0,0);const url=c.toDataURL();faces.set(key,url);return url}
+const faces=new Map(),faceKey=(...a)=>a.join();function pose(look,id,px,d){const s=new T.Scene(),m=planetMat(look,id),u=m.uniforms,rt=new T.WebGLRenderTarget(px,px,{samples:0,depthBuffer:false}),o=new T.Mesh(quad,m),keep=U.day.value;u.scale.value=LOOK[look].ring?1.96:1.06;u.size.value=1/u.scale.value;o.position.z=-.5;o.frustumCulled=false;s.add(o);u.alpha.value=1;
+ qA.setFromAxisAngle(AX,-hash(id)*TAU);u.rot.value.setFromMatrix4(m4.makeRotationFromQuaternion(qA));U.day.value=d;gl.setRenderTarget(rt);gl.setClearColor(0,0);gl.clear();gl.render(s,flat);gl.setRenderTarget(null);gl.setClearColor(0x0a0c0f,1);U.day.value=keep;m.dispose();return rt}
+function develop(b,px){const c=document.createElement('canvas');c.width=c.height=px;const x=c.getContext('2d'),im=x.createImageData(px,px);for(let y=0;y<px;y++)for(let i=0;i<px;i++){const k=(y*px+i)*4,j=((px-1-y)*px+i)*4,a=b[j+3];for(let q=0;q<3;q++)im.data[k+q]=a?Math.min(255,b[j+q]*255/a):0;im.data[k+3]=a}x.putImageData(im,0,0);return c.toDataURL()}
+function portrait(look,id,px=144,d=day){const key=faceKey(look,id,px,d);if(!faces.has(key)){skin(look,true);const rt=pose(look,id,px,d),b=new Uint8Array(px*px*4);gl.readRenderTargetPixels(rt,0,0,px,px,b);rt.dispose();faces.set(key,develop(b,px))}return faces.get(key)}
+// 같은 초상을 화면을 멈추지 않고 준비한다. 표면이 다 구워지기를 기다렸다가 그리고, 결과도 기다렸다가 받는다
+async function face(look,id,px=144,d=day){const key=faceKey(look,id,px,d);skin(look);while(!ready||!skins[look].done){await new Promise(r=>setTimeout(r,40));if(ready&&!running&&bakes.length)bakeFace(bakes[0])}
+ if(!faces.has(key)){const rt=pose(look,id,px,d),b=new Uint8Array(px*px*4);await gl.readRenderTargetPixelsAsync(rt,0,0,px,px,b);rt.dispose();faces.set(key,develop(b,px))}return faces.get(key)}
 return {
- setGraph,RING,portrait,glyphReset(){texes.forEach(t=>t.dispose());texes.clear();for(const n of nodes.values()){const u=n.m.material.uniforms;if(u.tex)u.tex.value=glyph(n.d.word,n.d.serif);n.w=0}},
+ setGraph,RING,portrait,face,glyphReset(){texes.forEach(t=>t.dispose());texes.clear();for(const n of nodes.values()){const u=n.m.material.uniforms;if(u.tex)u.tex.value=glyph(n.d.word,n.d.serif);n.w=0}},
  // 태어난 순간의 하늘. jd 율리우스일, lon 경도
  birth(jd,lon=127){skyAt.lst=((280.46062+360.98564737*(jd-2451545)+lon)%360)*RAD;aim()},
  insets(i){ins={...ins,...i};frame()},
@@ -384,7 +419,8 @@ return {
  instant(){stage='full';U.draw.value=1;for(const n of nodes.values())n.born=clock;frame()},
  // 검사할 때 해상도를 붙잡아 둔다
  hold(d){frozen=true;dpr=d;resize()},
- bench(n,d){frozen=true;if(d){dpr=d;resize()}const c=gl.getContext(),b=new Uint8Array(4);let t=performance.now();for(let i=0;i<=n;i++){if(i===1)t=performance.now();clock+=.016;U.time.value=clock;paint();c.readPixels(0,0,1,1,c.RGBA,c.UNSIGNED_BYTE,b)}frozen=false;return {ms:(performance.now()-t)/n,dpr}},
+ // move 를 주면 카메라가 움직이는 중(찍어 둔 배경을 못 쓰는 때)의 비용을 잰다
+ bench(n,d,move){frozen=true;if(d){dpr=d;resize()}const c=gl.getContext(),b=new Uint8Array(4);let t=performance.now();for(let i=0;i<=n;i++){if(i===1)t=performance.now();clock+=.016;U.time.value=clock;if(move)same=0,stillKey='';paint();c.readPixels(0,0,1,1,c.RGBA,c.UNSIGNED_BYTE,b)}frozen=false;return {ms:(performance.now()-t)/n,dpr}},
  debug:()=>({dpr,day,split:split?.at??null,plate:U.plate.value,arm:U.arm.value,draw:U.draw.value,nodes:[...nodes.values()].map(n=>({id:n.id,x:n.sx,y:n.sy,r:n.sr,a:n.a,on:n.on})),slow,links:links.list.length})
 };
 };

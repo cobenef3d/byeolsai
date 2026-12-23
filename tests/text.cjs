@@ -3,7 +3,7 @@
 const fs=require('fs'),path=require('path'),ROOT=process.env.ROOT||path.join(__dirname,'..');
 const el=()=>new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>'':k==='length'?0:k==='style'?{setProperty(){}}:k==='classList'?{toggle(){},contains(){return false},add(){},remove(){}}:el(),set:()=>true,apply:()=>el()});
 Object.assign(global,{window:{createScene:async()=>{throw 0}},document:{getElementById:el,body:el(),querySelector:el,querySelectorAll:()=>[],addEventListener(){},createElement:el,fonts:{load:async()=>{}}},addEventListener(){},localStorage:{getItem:()=>null,setItem(){}},innerWidth:390,innerHeight:800});
-for(const f of ['saju','words','pairs','self','daily','flow','types'])require(path.join(ROOT,f+'.js'));
+for(const f of ['saju','words','pairs','self','daily','flow','types','art'])require(path.join(ROOT,f+'.js'));
 const app=new Function(fs.readFileSync(path.join(ROOT,'app.js'),'utf8').replace(/window\.claude\?\.hot\?\.ready\?[^\n]*/,'').replace(/\}\s*$/,`
  stage='full';return {S,set(i){C=S.build(i);store.people=[];calcTypes();buildGraph()},day(i){dayOff=i;return VIEWS.today()},me:()=>VIEWS.me(),year(y){year=y;return yearView()},time:()=>VIEWS.time(),
   born:()=>C.solar.y,luck:()=>(C.luck||[]).map((_,i)=>detail('l'+i)),types:()=>types.map(t=>typeDetail(t.id)),lists:()=>['stem','br'].map(k=>typeList(k)),pals:n=>[...Array(n)].map((_,i)=>pals(day(i))),
@@ -27,5 +27,8 @@ const T={
   console.log(`  오늘의 짝: 이레에 평균 ${sum.toFixed(1)}가지, 가장 적을 때 ${least}가지, 먼 유형이 나온 날 ${far}`);if(least<4)fail++;app.set(ME);show(app.types()[0],app.types()[21])},
  people(){app.set(ME);const K=['연인','친구','가족','동료','상사','그 밖'],make=(n,k)=>app.people(seq(n,i=>({pid:'q'+i,name:'하늘',kin:k||K[i%6],cal:'solar',y:rnd(1955,2010),m:rnd(1,12),d:rnd(1,28),h:rnd(0,23),mi:0})));
   const all=seq(10,()=>make(60,'친구')).flat().map(h=>check(h).replace(/data-\w+="[^"]*"/g,''));console.log('  풀이',all.length,'가운데 서로 다른 풀이',new Set(all).size);limit('사람: 한 지도에 올린 친구 열두 명 겹침',avg(15,()=>share(make(12,'친구'))),12);show(make(1,'친구')[0])}};
+T.three=()=>{// 줄여 담은 3D 도구에 scene.js 가 쓰는 것이 모두 들어 있는지
+ const lib=fs.readFileSync(path.join(ROOT,'lib/three/three.js'),'utf8'),has=new Set((lib.match(/export\{([^}]*)\}/g)||[]).join().match(/\w+(?=[,}])/g)),need=[...new Set(fs.readFileSync(path.join(ROOT,'scene.js'),'utf8').match(/\bT\.[A-Z]\w*/g))].map(n=>n.slice(2)),miss=need.filter(n=>!has.has(n));
+ console.log(miss.length?`✗ lib/three 에 없는 것 ${miss} (npm run three)`:`✓ 3D 도구 ${need.length}가지 모두 있음`);if(miss.length)fail++};
 const only=process.argv[2];for(const k in T)if(!only||k===only)T[k]();
 console.log(bad?`✗ 빈 글 ${bad}`:'✓ 빈 글 없음');process.exitCode=fail||bad?1:0;

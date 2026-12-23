@@ -5,7 +5,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const CITY=[['서울·경기',127],['인천',126.7],['강릉·속초',128.9],['춘천',127.7],['대전·세종',127.4],['청주',127.5],['전주',127.1],['광주',126.9],['목포',126.4],['대구',128.6],['부산',129.1],['울산',129.3],['창원',128.7],['제주',126.5],['평양',125.8],['보정하지 않음 (해외 출생)','']];
 $('city').innerHTML=CITY.map(([n,v])=>`<option value="${v}">${n}</option>`).join('');
 const KEY='saju-stars-v1';let store={};try{store=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({input:store.input,people:store.people,bk:store.bk,sky:store.sky}))}catch{}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({input:store.input,people:store.people,bk:store.bk,sky:store.sky,dpr:store.dpr}))}catch{}};
 store.people=Array.isArray(store.people)?store.people:[];
 const thisYear=new Date().getFullYear(),KIN=['연인','친구','가족','동료','상사','그 밖'];
 // 3D 별과 선의 색. [밤, 낮]. 화면 글의 색은 style.css 의 같은 이름 변수가 맡는다
@@ -28,6 +28,8 @@ function readForm(){
  return {...d,...t,unknown:un,cal:radio('cal'),sex:radio('sex'),lon:$('city').value===''?null:+$('city').value,city:$('city').selectedIndex,night:$('night').checked}}
 function fillForm(i){const p=n=>String(n).padStart(2,'0');$('birth').value=`${i.y}.${p(i.m)}.${p(i.d)}`;$('time').value=i.unknown?'':`${p(i.h)}:${p(i.mi)}`;radio('cal',i.cal);radio('sex',i.sex||'f');$('city').selectedIndex=i.city??0;$('night').checked=!!i.night}
 const headline=c=>`${X.BR[c.P.month[1]].when}의 ${X.STEM[c.me].img}`;
+// 타이틀에 맞는 그림. 사람은 태어난 달의 풍경으로, 유형은 지금 계절의 풍경으로 그린다
+const art=(c,k)=>window.Art.pic(c.me,c.P.month[1],k),typeArt=(t,k)=>window.Art.pic(t.stem,(new Date().getMonth()+1)%12,k);
 
 /* ---------- 그래프 만들기 ---------- */
 const TAU=Math.PI*2,hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0)/4294967296};
@@ -50,7 +52,7 @@ function placePeople(){const P=people();if(spotMemo)return spotMemo;
  const ties=all.sort((a,b)=>Math.abs(b[2]-53)-Math.abs(a[2]-53)).filter(([a,b])=>(deg[a]||0)<3&&(deg[b]||0)<3&&(deg[a]=(deg[a]||0)+1,deg[b]=(deg[b]||0)+1));
  return spotMemo={spots:pts.filter(p=>!p.fix),ties}}
 function buildGraph(){
- const N=[],L=[],c=C,el=i=>X.EL[i],seed=stage==='seed',link=(a,b,kind,tint,o,w,bend)=>L.push({a,b,kind,tint,o,w,bend});
+ const N=[],L=[],c=C,el=i=>X.EL[i],seed=stage==='seed',link=(a,b,kind,tint,o,w,bend,sig)=>L.push({a,b,kind,tint,o,w,bend,sig});
  // 나와 여덟 글자
  const E=S.S_EL(c.me),plain=!seed&&lens!=='me',mine=headline(c);
  N.push({id:'me',kind:'me',word:'나',label:seed?blank?'':mine:plain?'나':mine,sub:seed?'':lens==='me'?`태어난 날의 글자 ${X.STEM[c.me].h}`:lens==='all'?mine:'',big:1,tint:'e'+E,look:c.me,core:1,size:4.6,home:[0,0,0],pr:200,lens:['all','today','me','time'],seed:1});
@@ -70,7 +72,7 @@ function buildGraph(){
  const {spots,ties}=placePeople();
  spots.forEach(({t,r,a,size})=>{
   N.push({id:t.id,kind:'person',word:[...t.name].slice(0,3).join(''),label:t.name,sub:`${t.kin} · ${t.score}`,tint:t.zone,zone:t.zone,look:t.c.me,size:size*(.9+hash(t.id+'s')*.2),home:[Math.cos(a)*r,size+1.1+hash(t.id+'h')*2.2,Math.sin(a)*r],pr:120,lens:['all']});
-  link(t.id,'me',t.zone==='far'?'bad':t.zone==='near'?'good':'plain',t.zone,t.zone==='mid'?.3:.5,1.2,.1)});
+  link(t.id,'me',t.zone==='far'?'bad':t.zone==='near'?'good':'plain',t.zone,{near:.92,mid:.7,far:.8}[t.zone],1.5,.1,1)});
  ties.forEach(([a,b,s])=>link(a,b,s>=64?'good':'bad',s>=64?'near':'far',.3,1,.18));
  // 오늘부터 이레: 앞쪽으로 둥글게 늘어선 일곱 별
  for(let i=0;i<7;i++){const f=day(i),x=i-3,on=i===dayOff,z=zoneKey(f.score);
@@ -119,8 +121,11 @@ const ICON={go:'<path d="M8 5l5 5-5 5"/>',back:'<path d="M12 5l-5 5 5 5"/>',edit
 // 점수 고리: 아래가 열린 270도 눈금. 42와 64에서 구역이 바뀐다
 const ring=(v,c,unit='')=>{const r=42,L=2*Math.PI*r,A=.75*L,at=(p,q)=>{const a=(135+270*p/100)*Math.PI/180;return `${(50+q*Math.cos(a)).toFixed(2)} ${(50+q*Math.sin(a)).toFixed(2)}`},[ex,ey]=at(v,r).split(' ');
  return `<svg class="ring" viewBox="0 0 100 100" role="img" aria-label="${v}${unit||'점'}"><g fill="none" stroke-linecap="round" stroke-width="5"><circle cx="50" cy="50" r="${r}" stroke="var(--track)" stroke-dasharray="${A} ${L}" transform="rotate(135 50 50)"/><circle class="arc" cx="50" cy="50" r="${r}" stroke="${c}" stroke-dasharray="${A*v/100} ${L}" transform="rotate(135 50 50)"/></g>${unit?'':[42,64].map(p=>`<path d="M${at(p,33)}L${at(p,36.5)}" stroke="var(--wire)" stroke-width="1.5"/>`).join('')}<circle cx="${ex}" cy="${ey}" r="5.5" fill="${c}" stroke="var(--pan)" stroke-width="2.5"/><text x="50" y="${unit?59:60}" text-anchor="middle" font-size="${unit?24:29}">${v}${unit}</text></svg>`};
+// 그림을 두른 점수 고리. 숫자는 고리가 열린 아래쪽에 앉는다
+const medal=(v,c,pic)=>{const r=46,L=2*Math.PI*r,A=.75*L,a=(135+2.7*v)*Math.PI/180,arc=(q,k,w)=>`<circle${k} cx="50" cy="50" r="${r}" stroke="${q}" stroke-dasharray="${w} ${L}" transform="rotate(135 50 50)"/>`;
+ return `<div class="medal" role="img" aria-label="${v}점">${pic}<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-width="4">${arc('var(--track)','',A)}${arc(c,' class="arc"',A*v/100)}</g><circle cx="${(50+r*Math.cos(a)).toFixed(2)}" cy="${(50+r*Math.sin(a)).toFixed(2)}" r="4.6" fill="${c}" stroke="var(--pan)" stroke-width="2"/></svg><b>${v}</b></div>`};
 const pill=(c,t)=>`<span class="pill"><i style="background:${c}"></i>${t}</span>`;
-const hero=(v,c,h,top,tag,unit)=>`<div class="hero">${ring(v,c,unit)}<div>${top?`<span class="mute">${top}</span>`:''}<h2>${h}</h2>${tag?pill(c,tag):''}</div></div>`;
+const hero=(v,c,h,top,tag,unit,pic,title)=>`<div class="hero${pic?' pic':''}">${pic?medal(v,c,pic):ring(v,c,unit)}<div>${top?`<span class="mute">${top}</span>`:''}<h2>${h}</h2>${title?`<strong class="ttl">${title}</strong>`:''}${tag?pill(c,tag):''}</div></div>`;
 // 별자리 선 그래프: 칸마다 별 하나, 가장 높은 별과 고른 별에만 숫자를 붙인다
 const chain=(A,cls='')=>{const n=A.length,y=v=>Math.max(4,Math.min(96,(v-8)/86*100)),hi=A.reduce((p,a,i)=>a.v>A[p].v?i:p,0),line=A.map((a,i)=>`${i?'L':'M'}${i*10+5} ${(100-y(a.v)).toFixed(1)}`).join('');
  return `<div class="chain ${cls}" style="--n:${n}"><svg viewBox="0 0 ${n*10} 100" preserveAspectRatio="none" aria-hidden="true"><path d="${line}L${n*10-5} 100L5 100Z" fill="var(--ink)" opacity=".06"/><path d="${line}" fill="none" stroke="var(--wire)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>${A.map((a,i)=>`<button type="button" ${a.attr} aria-pressed="${!!a.on}" aria-label="${a.say} ${a.v}점"${i===hi?' class="hi"':''}><span>${a.top}</span><i><u style="bottom:${y(a.v)}%;background:${zoneOf(a.v).c}"></u><em style="bottom:${y(a.v)}%">${a.v}</em></i><b>${a.bot}</b></button>`).join('')}</div>`};
@@ -156,7 +161,7 @@ me(){const ks=['hour','day','month','year'],cell=(k,j)=>{if(!C.P[k])return '<div
  // 여덟 글자에서 가장 두드러진 역할
  const w10=Array(10).fill(0);for(const k in P)if(P[k]){if(k!=='day')w10[S.tenGod(C.me,P[k][0])]+=1;w10[tb(k)]+=k==='month'?1.6:1}
  const top=w10.indexOf(Math.max(...w10)),pl=['strong','even','weak'].indexOf(C.power),sd=seedOf(),season=Math.floor(S.mod(P.month[1]-2,12)/3),small=S.mod([0,1,2,3,4].sort((a,b)=>C.el[a]-C.el[b])[0]-E,5);
- return `<h2>${headline(C)}</h2>${jump([['j1','성격'],['j2','관계'],['j3','일과 돈'],['j4','기운'],['j5','시간']])}<p id="j1"><b>${s.t}.</b> ${s.d}</p><p><b>${X.STEM[P.day[0]].k}${db.k}날에 태어난 사람.</b> ${F.DAY60[i60]}</p><p>${F.CLIMATE[C.me][season]}</p><h3>여덟 글자</h3><div class="grid">${ks.map(k=>`<span>${X.POS[k].n}</span>`).join('')}${ks.map(k=>cell(k,0)).join('')}${ks.map(k=>cell(k,1)).join('')}</div>
+ return `<h2>${headline(C)}</h2>${art(C,'wide banner')}${jump([['j1','성격'],['j2','관계'],['j3','일과 돈'],['j4','기운'],['j5','시간']])}<p id="j1"><b>${s.t}.</b> ${s.d}</p><p><b>${X.STEM[P.day[0]].k}${db.k}날에 태어난 사람.</b> ${F.DAY60[i60]}</p><p>${F.CLIMATE[C.me][season]}</p><h3>여덟 글자</h3><div class="grid">${ks.map(k=>`<span>${X.POS[k].n}</span>`).join('')}${ks.map(k=>cell(k,0)).join('')}${ks.map(k=>cell(k,1)).join('')}</div>
  <p class="mute small">${C.solar.y}년 ${C.solar.m}월 ${C.solar.d}일 양력${C.unknown?', 시각 모름':C.input.lon!=null?`, 태어난 곳의 태양시 ${String(C.solarMin/60|0).padStart(2,'0')}:${String(C.solarMin%60).padStart(2,'0')} 기준`:''}</p>
  <p><b>강점</b> ${s.s}<br><b>그림자</b> ${s.sh}</p><div class="note"><b>${pw}</b><br>${F.POW[C.power][E]}</div>
  <h3>처음 만난 사람이 보는 나</h3><p>${F.FACE[S.tenGod(C.me,P.month[0])]} ${X.BR[P.month[1]].season}</p><dl><dt>작지만 확실한 행복</dt><dd>${F.JOY[P.day[1]]}</dd></dl>
@@ -208,7 +213,7 @@ function drawFlow(){const v=$('flow');if(!v)return;const w=v.clientWidth,h=+v.da
 
 /* ---------- 노드 상세 ---------- */
 function detail(id){const n=nd(id);if(!n)return '';const k=n.kind;
- if(k==='me'){const s=X.STEM[C.me];return `<h2>${headline(C)}</h2><p><b>${s.t}.</b> ${s.d}</p><p>${F.DAY60[[...Array(60).keys()].find(i=>i%10===C.P.day[0]&&i%12===C.P.day[1])]}</p><dl><dt>강점</dt><dd>${s.s}</dd><dt>그림자</dt><dd>${s.sh}</dd><dt>남들이 보는 나</dt><dd>${s.spot}</dd></dl><p class="mute small" style="margin-top:14px">태어난 날의 글자 ${s.k}(${s.h})${tail(s.k)?'이':'가'} 사주에서 ‘나’를 뜻해요.</p>${linked(id)}`}
+ if(k==='me'){const s=X.STEM[C.me];return `<h2>${headline(C)}</h2>${art(C,'wide banner')}<p><b>${s.t}.</b> ${s.d}</p><p>${F.DAY60[[...Array(60).keys()].find(i=>i%10===C.P.day[0]&&i%12===C.P.day[1])]}</p><dl><dt>강점</dt><dd>${s.s}</dd><dt>그림자</dt><dd>${s.sh}</dd><dt>남들이 보는 나</dt><dd>${s.spot}</dd></dl><p class="mute small" style="margin-top:14px">태어난 날의 글자 ${s.k}(${s.h})${tail(s.k)?'이':'가'} 사주에서 ‘나’를 뜻해요.</p>${linked(id)}`}
  if(k==='char'){const [,p,j]=id.split('-'),g=C.P[p][j],w=+j?X.BR[g]:X.STEM[g],e=X.EL[+j?S.B_EL[g]:S.S_EL(g)],tg=X.TG[S.tenGod(C.me,+j?S.MAIN[g]:g)],pos=X.POS[p];
   const R=C.inner.filter(r=>[r.a,r.b].some(([a,b])=>a===p&&b===+j));
   return `<h2>${pos.n} 자리의 ${+j?w.a:w.img}</h2><p class="mute">${pos.q}의 글자 ${w.k}(${w.h}) · ${e.n} 기운</p><p>이 자리는 ${J(pos.d,'을','를')} 보여 줘요. ${pos.more}</p>${+j?`<p>${w.d}</p>`:''}<div class="note">여기에 <b>‘${tg.yr.replace(/ 해$/,'')}’</b> 기운(${tg.k})이 놓였어요. ${+j?w.t+'의 결이 묻어나요.':w.t+'의 모습이 드러나요.'}</div>
@@ -228,7 +233,7 @@ function detail(id){const n=nd(id);if(!n)return '';const k=n.kind;
 const roleOf=t=>{if(t.stem!=null)return [X.TG[t.tg].who,X.TG[t.tg].more];const v=t.br===10||t.br===7?1:t.br===4||t.br===1?0:Math.floor(seedOf())%2;return M.ROLE[t.tg][v]};
 function typeDetail(id){const t=types.find(t=>t.id===id),st=t.stem!=null?X.STEM[t.stem]:null,b=st?null:X.BR[t.br],me=C.P.year[1],o=st?M.STEM[t.stem]:M.BR[t.br],v=k=>[o,...o.alt][Math.floor(hash(id+k+seedOf())*3)][k],role=roleOf(t),own=st&&t.stem===C.me,ys=b?[...Array(100)].map((_,i)=>1940+i).filter(y=>S.mod(y-4,12)===t.br&&y<=thisYear-8):[];
   const z=['near','mid','far'].indexOf(t.zone),nth=types.filter(q=>q.zone===t.zone).indexOf(t),far=M.ZONE[z][(nth+seedOf())%M.ZONE[z].length],pair=st?M.NATURE[C.me][t.stem]:M.PAIR[Math.min(me,t.br)][Math.abs(me-t.br)];
-  return `${hero(t.score,X.ZONE[t.zone].c,t.label,'',X.ZONE[t.zone].long)}<p><b>${st?st.t:b.t}.</b> ${st?own?'나와 같은 기질이에요. 자세한 풀이는 ‘나’에서 볼 수 있어요.':st.d:o.d}</p>
+  return `${hero(t.score,X.ZONE[t.zone].c,t.label,'',X.ZONE[t.zone].long,'',st&&typeArt(t))}<p><b>${st?st.t:b.t}.</b> ${st?own?'나와 같은 기질이에요. 자세한 풀이는 ‘나’에서 볼 수 있어요.':st.d:o.d}</p>
   <div class="note"><b>오늘은</b><br>${dayType(day(0),t)}</div>
   <h3>${st?own?'같은 기질끼리 만나면':`${J(X.STEM[C.me].img,'과','와')} ${J(st.img,'이','가')} 만나면`:me===t.br?`${b.a}띠끼리 만나면`:`${X.BR[me].a}띠인 나와 만나면`}</h3><p>${pair}</p>
   <h3>나에게는 ${role[0].replace(/^나[와를] |^나에게 /,'')}</h3><p>${role[1]}</p>
@@ -254,9 +259,9 @@ const mineChips=(A)=>A.length?`<div class="chips">${A.map(p=>`<button type="butt
 function sitPicks(){const used={},one=(s,kind)=>{const t=near(kind).filter(t=>t.zone!=='far').map(t=>({t,v:s.w[t.tg]*6+t.score*.35-(used[t.id]||0)*45})).sort((a,b)=>b.v-a.v)[0].t;used[t.id]=(used[t.id]||0)+1;return t};return M.SIT.map(s=>({s,a:one(s,'stem'),b:one(s,'br')}))}
 const short=t=>t.label.replace(' 같은 사람','');
 const TK=[['day','오늘'],['sit','상황'],['stem','기질'],['br','띠']];
-function typeList(kind){const L=near(kind),li=(z,h,a)=>a.length?`<div class="${z}"><h3>${h}</h3>${a.map(t=>`<button type="button" data-type="${t.id}"><span>${short(t)}<em>${roleOf(t)[0]}</em></span><i>${t.score}</i></button>`).join('')}</div>`:'';
+function typeList(kind){const L=near(kind),li=(z,h,a)=>a.length?`<div class="${z}"><h3>${h}</h3>${a.map(t=>`<button type="button" data-type="${t.id}">${t.stem!=null?typeArt(t,'thumb'):''}<span>${short(t)}<em>${roleOf(t)[0]}</em></span><i>${t.score}</i></button>`).join('')}</div>`:'';
  const top=(h,p)=>`<h2>${h}</h2><p class="mute">${p}</p><div class="pickseg">${TK.map(([k,t])=>`<button type="button" data-kind="${k}" aria-pressed="${kind===k}">${t}</button>`).join('')}</div>`;
- if(kind==='day'){const f=day(typeDay),a=rankDay(f,'stem'),b=rankDay(f,'br'),{stem:pa,br:pb}=pals(f),lo=[a.at(-1),b.at(-1)].sort((p,q)=>p.score-q.score)[0],n=f.no+seedOf(),mates=[...new Set([...mine(pa),...mine(pb)])],card=t=>`<button type="button" class="pal" data-type="${t.id}"><b>${t.label}</b><span>${dayType(f,t)}</span></button>`;
+ if(kind==='day'){const f=day(typeDay),a=rankDay(f,'stem'),b=rankDay(f,'br'),{stem:pa,br:pb}=pals(f),lo=[a.at(-1),b.at(-1)].sort((p,q)=>p.score-q.score)[0],n=f.no+seedOf(),mates=[...new Set([...mine(pa),...mine(pb)])],card=t=>`<button type="button" class="pal" data-type="${t.id}">${t.stem!=null?typeArt(t):''}<b>${t.label}</b><span>${dayType(f,t)}</span></button>`;
   return `${top(typeDay?`${dayName(typeDay)}의 짝`:'오늘의 짝','그날의 기운과 가장 잘 어울리는 유형이에요. 날마다 바뀌요.')}
   <div class="week">${[0,1,2,3,4,5,6].map(i=>{const g=day(i);return `<button type="button" data-td="${i}" aria-pressed="${i===typeDay}"><span>${i?WD[dateOf(i).getDay()]:'오늘'}</span><b>${X.BR[pals(g).br.br].a}</b></button>`}).join('')}</div>
   <div class="pals">${card(pb)}${card(pa)}</div>
@@ -287,7 +292,7 @@ function personDetail(id){const n=nd(id);
  {const p=people().find(p=>p.id===id),g=X.TG[p.tg],s=X.STEM[p.c.me];
   const c=p.c,nm=esc(p.name),q=pairOf(p),br=X.BR[c.P.day[1]],best=p.reasons.find(r=>r.v>0),worst=p.reasons.find(r=>r.v<0),plain=r=>reason(r,p.name).match(/<div><?(.*?)<em>/)[1].replace(/ · .*/,''),N=J(nm,'은','는'),
    f1=S.yearFlow(C,thisYear),f2=S.yearFlow(c,thisYear),st=Object.keys(q.star),days=meetDays(p,!q.casual);
-  return `${hero(p.score,X.ZONE[p.zone].c,nm,`${esc(p.kin)} · ${headline(c)}`,X.ZONE[p.zone].long)}<p>${q.sum}</p><p>${best?`두 사람에게 가장 힘이 되는 점은 <b>‘${plain(best)}’</b>`:''}${best&&worst?'이고, ':best?'이에요.':''}${worst?`${best?'':'두 사람이 '}가장 살펴야 할 점은 <b>‘${plain(worst)}’</b>이에요.`:''}</p>
+  return `${hero(p.score,X.ZONE[p.zone].c,nm,esc(p.kin),X.ZONE[p.zone].long,'',art(c),headline(c))}<p>${q.sum}</p><p>${best?`두 사람에게 가장 힘이 되는 점은 <b>‘${plain(best)}’</b>`:''}${best&&worst?'이고, ':best?'이에요.':''}${worst?`${best?'':'두 사람이 '}가장 살펴야 할 점은 <b>‘${plain(worst)}’</b>이에요.`:''}</p>
   <h3>${N} 어떤 사람인가요</h3><p><b>${s.t}.</b> ${q.self}</p><p>${q.mood}</p><p>${X.BR[c.P.month[1]].season}</p><p><b>가까워지면 ${br.t}</b>${tail(br.t)?'이에요':'예요'}. ${br.d}</p>
   ${st.length?`<h3>${J(nm,'이','가')} 지닌 별</h3>${st.map(k=>`<p><b>${Y.STAR[k][0]}.</b> ${q.star[k]}</p>`).join('')}`:''}
   <h3>첫인상</h3><p>${q.first}</p><h3>나에게는 어떤 사람인가요</h3><p><b>${g.who}.</b> ${q.tg}</p><h3>${J(nm,'이','가')} 보는 나</h3><p>${q.back}</p>
@@ -308,7 +313,7 @@ const yearCard=()=>{const f=S.yearFlow(C,year);return `<div class="yr"><strong>$
 function card(){
  if(!sel&&lens==='time')return `<div id="yc">${yearCard()}</div>${flow(96)}${more}`;
  if(!sel&&lens==='today'){const f=day(dayOff);return `${dayHead(f,dateOf(dayOff))}<p class="clamp">${dayText(f).d}</p>${more}`}
- if(!sel)return `<h2>${headline(C)}</h2><p class="clamp">${X.STEM[C.me].t}. ${X.STEM[C.me].d}</p>${more}`;
+ if(!sel)return `<div class="hero pic"><div class="medal bare">${art(C)}</div><div><span class="mute">나</span><h2>${headline(C)}</h2></div></div><p class="clamp">${X.STEM[C.me].t}. ${X.STEM[C.me].d}</p>${more}`;
  const t=document.createElement('template');t.innerHTML=detail(sel);const q=s=>t.content.querySelector(s)?.outerHTML||'';
  return `${q('.hero')||q('h2')}<div class="clamp">${t.content.querySelector('p:not(.mute)')?.innerHTML||''}</div>${more}`}
 function show(){if(stage==='seed')return;const on=!!sel||(lens!=='all'&&!quiet);if(!on)full=false;const isCard=small()&&!full;
@@ -337,21 +342,21 @@ let raf=0;const setYear=y=>{year=y;mon=null;cancelAnimationFrame(raf);raf=reques
 const SKY={night:['자개 밤하늘','어두운 화면'],day:['백자 낮하늘','밝은 화면']},H=document.documentElement;
 // 화면 글과 상자의 색을 바꾼다. 3D는 scene.paint 가 맡는다
 function dressUp(k){H.dataset.sky=k;document.querySelector('meta[name=theme-color]').content=k==='day'?'#eef2f3':'#0a0c0f';badge()}
-const badge=()=>{if(scene&&C&&stage==='full')$('profi').src=orb(C.me,'me',144)};
+const badge=async()=>{if(!scene||!C||stage!=='full')return;const me=C.me,k=store.sky,src=await scene.face(me,'me',144,k==='day'?1:0);if(C.me===me&&store.sky===k)$('profi').src=src};
 const setSky=k=>{store.sky=k;save();const p=scene?.paint(k==='day'?1:0,true);dressUp(k);return p};
 // 처음 한 번, 화면을 반으로 갈라 두 우주를 나란히 보여 주고 고르게 한다
 async function chooseSky(){const P=$('pick');B.classList.add('away','picking');insets();P.hidden=false;await scene.halve(true);P.classList.add('on');P.querySelector('button').focus({preventScroll:true});
  const k=await new Promise(done=>{P.onclick=e=>{const b=e.target.closest('button');if(b)done(b.dataset.sky)};P.onpointerover=e=>{const b=e.target.closest('button');if(b&&e.pointerType==='mouse')scene.lean(b.dataset.sky==='day'?.42:.58)}});
  P.onclick=P.onpointerover=null;P.classList.remove('on');await setSky(k);P.hidden=true;B.classList.remove('picking')}
 const splitAt=(at,tall)=>{const P=$('pick');P.style.setProperty('--at',(at*100).toFixed(2)+'%');P.classList.toggle('tall',tall)};
-const say=(a,b)=>{$('caption').innerHTML=esc(a)+(b?`<small>${esc(b)}</small>`:'');$('caption').classList.toggle('on',!!a)};
+const say=(a,b,pic='')=>{$('caption').innerHTML=pic+esc(a)+(b?`<small>${esc(b)}</small>`:'');$('caption').classList.toggle('on',!!a)};
 const pause=s=>new Promise(r=>setTimeout(r,s*1000));
 async function open(fast){
  store.input=C.input;save();calcTypes();lens='all';sel=null;full=false;$('form').hidden=true;V.hidden=false;B.classList.remove('seed','open','full');$('panel').scrollTop=0;
  if(scene&&!store.sky){busyIntro=true;push();await chooseSky();fast=false}
  stage='full';
  if(scene&&!fast){busyIntro=true;B.classList.add('away');insets();push();let done=false;const cut=()=>{done=true;scene.skip()};addEventListener('pointerdown',cut,{once:true});addEventListener('keydown',cut,{once:true});
-  const r=scene.reveal(),o=C.solar;await pause(.6);if(!done)say(headline(C),`${o.y}년 ${o.m}월 ${o.d}일의 하늘 아래에서 태어났어요`);await r;$('caption').classList.remove('on');removeEventListener('pointerdown',cut);removeEventListener('keydown',cut);B.classList.remove('away');busyIntro=false}
+  const r=scene.reveal(),o=C.solar;await pause(.6);if(!done)say(headline(C),`${o.y}년 ${o.m}월 ${o.d}일의 하늘 아래에서 태어났어요`,art(C));await r;$('caption').classList.remove('on');removeEventListener('pointerdown',cut);removeEventListener('keydown',cut);B.classList.remove('away');busyIntro=false}
  else{push();scene?.instant()}
  badge();show()}
 function live(){const i=readForm(),c=i.error?i:S.build(i);if(c.error){if(C&&!blank){blank=true;$('live').textContent='';push()}return c}C=c;blank=false;year=Math.min(Math.max(year,C.solar.y),C.solar.y+90);$('live').textContent=headline(c);push();return c}
@@ -421,14 +426,14 @@ $('vin').addEventListener('submit',async e=>{e.preventDefault();const o=unpack($
  if(first){store.input=o.input;store.bk={n:add.length};fillForm(o.input);live();return open()}
  save();push();if($('profile').open)profile();else goLens('all');
  if(add.length)toast(`${add.length}명을 불러왔어요.`,()=>{const ids=new Set(add.map(p=>p.pid));store.people=store.people.filter(p=>!ids.has(p.pid));save();sel=null;push();$('profile').open?profile():goLens('all')});else toast('이미 모두 있는 사람들이에요.',()=>{},'확인')});
-/* 내 프로필: 내 정보, 우주 스타일, 내 사람들, 보관, 탈퇴 */
+/* 내 프로필: 내 정보, 우주 스타일, 내 사람들, 저장에 대한 약속과 백업, 탈퇴 */
 const pf=$('pfb');let pfAll=false,pfBye=false;
 const calName={solar:'양력',lunar:'음력',leap:'음력 윤달'},clock=o=>o.unknown||o.h==null?'시각 모름':`${o.h<12?'오전':'오후'} ${o.h%12||12}시${o.mi?` ${o.mi}분`:''}`,face=(c,id)=>scene?`<img class="orb" src="${orb(c.me,id,id==='me'?216:96)}" alt="">`:`<span class="dot" style="color:var(--e${S.S_EL(c.me)})"><b>${X.STEM[c.me].w}</b></span>`;
 function profile(){const i=store.input,P=people(),L=pfAll?P:P.slice(0,5),now=store.sky||'night',n=P.length;
- pf.innerHTML=`<div class="mecard">${face(C,'me')}<div><h2>${headline(C)}</h2><p>${i.y}년 ${i.m}월 ${i.d}일 ${calName[i.cal]}<br>${clock(i)} · ${CITY[i.city??0][0].split(' (')[0]} · ${i.sex==='m'?'남':'여'}</p></div></div><button type="button" class="plain wide2" data-p="edit">${ic('edit')}내 정보 고치기</button>
+ pf.innerHTML=`<div class="mecard">${art(C,'wide')}${face(C,'me')}<div><h2>${headline(C)}</h2><p>${i.y}년 ${i.m}월 ${i.d}일 ${calName[i.cal]}<br>${clock(i)} · ${CITY[i.city??0][0].split(' (')[0]} · ${i.sex==='m'?'남':'여'}</p></div></div><button type="button" class="plain wide2" data-p="edit">${ic('edit')}내 정보 고치기</button>
  <h3>우주 스타일</h3><div class="skies">${Object.entries(SKY).map(([k,[a,b]])=>`<button type="button" data-tone="${k}" aria-pressed="${k===now}"><i class="${k}"></i><b>${a}</b><span>${b}</span></button>`).join('')}</div>
- <h3>내 사람들${n?` <em>${n}명</em>`:''}</h3>${n?`<ul class="folk">${L.map(p=>{const o=store.people.find(q=>q.pid===p.pid);return `<li><button type="button" class="to" data-to="${p.id}">${face(p.c,p.id)}<span>${esc(p.name)}<em>${esc(p.kin)} · ${o.y}.${o.m}.${o.d} ${calName[o.cal]}</em></span></button><button type="button" class="sm" data-ed="${esc(p.pid)}" aria-label="${esc(p.name)} 정보 고치기">고치기</button><button type="button" class="sm" data-rm="${esc(p.pid)}" aria-label="${esc(p.name)} 지도에서 내리기">내리기</button></li>`}).join('')}</ul>${n>L.length?`<button type="button" class="plain wide2" data-p="all">나머지 ${n-L.length}명 보기</button>`:''}`:'<p class="mute">아직 더한 사람이 없어요.</p>'}<button type="button" class="plain wide2" data-p="add">${ic('plus')}사람 추가하기</button>
- <h3>보관</h3><p class="mute">별사이는 회원가입이 없어요. 내 정보와 사람들은 이 기기의 브라우저에만 저장되고, 다른 곳으로 보내지 않아요. 휴대폰을 바꾸거나 방문 기록을 지우기 전에 백업해 두세요.</p>
+ <h3>내 사람들${n?` <em>${n}명</em>`:''}</h3>${n?`<ul class="folk">${L.map(p=>{const o=store.people.find(q=>q.pid===p.pid);return `<li><button type="button" class="to" data-to="${p.id}">${art(p.c,'thumb')}<span>${esc(p.name)} <em class="ttl">${headline(p.c)}</em><em>${esc(p.kin)} · ${o.y}.${o.m}.${o.d} ${calName[o.cal]}</em></span></button><button type="button" class="sm" data-ed="${esc(p.pid)}" aria-label="${esc(p.name)} 정보 고치기">고치기</button><button type="button" class="sm" data-rm="${esc(p.pid)}" aria-label="${esc(p.name)} 지도에서 내리기">내리기</button></li>`}).join('')}</ul>${n>L.length?`<button type="button" class="plain wide2" data-p="all">나머지 ${n-L.length}명 보기</button>`:''}`:'<p class="mute">아직 더한 사람이 없어요.</p>'}<button type="button" class="plain wide2" data-p="add">${ic('plus')}사람 추가하기</button>
+ <h3 class="vow">“당신의 인연은 당신만의 것입니다.”</h3><p class="mute">소중한 사람들의 생년월일과 관계 정보는 당신의 기기에만 저장됩니다.<br>별사이 운영자도 당신이 누구와의 궁합을 확인했는지 알 수 없습니다.</p>
  <button type="button" class="line-btn" data-p="out"><span>백업하기</span><em>${store.bk?.t?`마지막 ${store.bk.t}`:'아직 안 했어요'}</em>${ic('go')}</button><button type="button" class="line-btn" data-p="in"><span>백업 불러오기</span>${ic('go')}</button>
  ${pfBye?`<div class="bye" role="alertdialog" aria-labelledby="byeh"><h3 id="byeh">정말 탈퇴할까요?</h3><p>내 정보${n?`와 ${n}명의 별이`:'가'} 이 기기에서 모두 지워져요. 지운 뒤에는 되돌릴 수 없고, 백업해 둔 코드가 있을 때만 다시 불러올 수 있어요.</p><div><button type="button" class="plain" data-p="out">먼저 백업하기</button><button type="button" class="plain" data-p="stay">그만두기</button><button type="button" class="danger" data-p="leave">모두 지우고 탈퇴하기</button></div></div>`:`<button type="button" class="line-btn quiet" data-p="bye"><span>탈퇴하기</span>${ic('go')}</button>`}`}
 function openProfile(){pfAll=pfBye=false;profile();$('profile').scrollTop=0;if(!$('profile').open)$('profile').showModal();rest()}
@@ -461,7 +466,7 @@ async function start(d){
  if(store.input)fillForm(store.input);
  const put=()=>d?.f?.forEach(([i,v])=>{const e=$(i);if(e)typeof v==='boolean'?e.checked=v:e.value=v});put();C=S.build({y:1995,m:5,d:17,h:14,mi:30,cal:'solar',sex:'f',lon:127});live();
  if(d?.year)year=Math.min(Math.max(d.year,C.solar.y),C.solar.y+90);dayOff=d?.dayOff||0;
- const boot=async()=>{scene=await window.createScene($('sky'),$('labels'),{pick:go,split:splitAt},TINT);scene.paint(store.sky==='day'?1:0);push();insets();
+ const boot=async()=>{scene=await window.createScene($('sky'),$('labels'),{pick:go,split:splitAt,dpr:store.dpr,tuned(v){store.dpr=+v.toFixed(2);if(store.input)save()}},TINT);scene.paint(store.sky==='day'?1:0);push();insets();
   const han=[...X.STEM,...X.BR].map(x=>x.h).join('');document.fonts.load('900 100px "Byeolsai Hanja"',han).then(()=>scene.glyphReset()).catch(()=>{});
   fonts([...X.STEM.map(x=>x.w),...X.BR.map(x=>x.a),...X.EL.map(x=>x.n),...Object.values(X.STAR).map(x=>x.w),...store.people.map(p=>p.name),'세0123456789'].join(''))};
  try{await boot()}catch(e){console.error(e);$('labels').innerHTML='<p style="position:absolute;left:28px;top:190px;max-width:20em">이 기기에서는 3D 지도를 그릴 수 없어요. 풀이는 그대로 읽을 수 있어요.</p>'}

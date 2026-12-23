@@ -2,13 +2,15 @@
   "name": "byeolsai",
   "version": "1.0.0",
   "private": true,
-  "description": "별사이: 사주를 3D 별자리로 보는 웹 앱. 실행에는 아무 패키지도 필요 없고, 아래 도구는 검사와 글꼴 만들기에만 쓴다.",
+  "description": "별사이: 사주를 3D 별자리로 보는 웹 앱. 실행에는 아무 패키지도 필요 없고, 아래 도구는 검사와 글꼴·3D 도구 만들기에만 쓴다.",
   "scripts": {
     "start": "python3 -m http.server 8000",
     "test": "node tests/text.cjs && node tests/engine.cjs",
+    "three": "node tools/build-three.mjs",
     "walk": "node tests/walk.cjs m form && node tests/walk.cjs m vault && node tests/walk.cjs m prof && node tests/walk.cjs d look"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "korean-lunar-calendar": "^0.4.0",
     "lunar-javascript": "^1.7.9",
     "playwright": "^1.56.0",

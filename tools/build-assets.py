@@ -1,12 +1,12 @@
-"""앱 안에 넣을 글꼴과 3D 도구를 만든다. 앱 글을 많이 고친 뒤에 다시 실행하면 된다.
-쓰는 법: python3 tools/build-assets.py <글꼴 원본 폴더> <three npm 폴더>   (pip install fonttools brotli)
+"""앱 안에 넣을 글꼴을 만든다. 앱 글을 많이 고친 뒤에 다시 실행하면 된다.
+쓰는 법: python3 tools/build-assets.py <글꼴 원본 폴더>   (pip install fonttools brotli)
 core = 앱 글에 실제로 나오는 글자(처음에 받음), more = 사람 이름에 쓰일 나머지 한글 2350자(필요할 때만 받음)"""
-import sys,os,re,glob,shutil
+import sys,os,glob
 from fontTools import subset
 from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 from concurrent.futures import ProcessPoolExecutor
-src,three=sys.argv[1:3];root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+src=sys.argv[1];root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 text=''.join(open(f,encoding='utf8').read() for f in glob.glob(root+'/*.*') if f.endswith(('.js','.html','.css','.md')) and not f.endswith('sky.js'))
 hanja={c for c in text if '\u4e00'<=c<='\u9fff'}
 core={c for c in text if ord(c)>31}-hanja|{chr(i) for i in range(32,127)}
@@ -49,12 +49,4 @@ if __name__=='__main__':
     lic='Byeolsai Sans / Serif / Hanja are subsets of the fonts below, renamed as the SIL Open Font License asks.\n\n'
     for t,n in (('ibmplexsanskr','Byeolsai Sans, from IBM Plex Sans KR'),('hahmlet','Byeolsai Serif, from Hahmlet'),('notoserifkr','Byeolsai Hanja, from Noto Serif KR')): lic+=f'==== {n} ====\n'+open(f'{src}/OFL-{t}.txt',encoding='utf8').read()+'\n\n'
     open(root+'/fonts/LICENSE.txt','w',encoding='utf8').write(lic)
-    # three.js: 쓰는 파일과 그 파일이 부르는 파일만
-    todo=['build/three.module.min.js'];seen=set()
-    while todo:
-        p=todo.pop()
-        if p in seen: continue
-        seen.add(p);d=f'{root}/lib/three/{p}';os.makedirs(os.path.dirname(d),exist_ok=True);shutil.copy(f'{three}/{p}',d)
-        for m in re.findall(r"from\s*['\"](\.[^'\"]+)['\"]",open(d,encoding='utf8').read()): todo.append(os.path.normpath(os.path.join(os.path.dirname(p),m)))
-    if os.path.exists(three+'/LICENSE'): shutil.copy(three+'/LICENSE',root+'/lib/three/LICENSE.txt')
-    print(len(core),len(more),len(hanja),'three files',len(seen))
+    print('글자',len(core),len(more),len(hanja))
